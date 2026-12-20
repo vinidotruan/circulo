@@ -56,6 +56,14 @@ button, a, label, summary { touch-action: manipulation; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
+/* Movimento reduzido sem corte seco (Design, animações #6): a troca de tela só esmaece, 150 ms. */
+@keyframes mm-rm-in { from { opacity: 0; } }
+@keyframes mm-rm-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-mm-nav]::view-transition-old(root) { animation: mm-rm-out 150ms linear both !important; }
+  html[data-mm-nav]::view-transition-new(root) { animation: mm-rm-in 150ms linear both !important; box-shadow: none; }
+}
+
 // ---------- Abrir uma tela de dentro e voltar dela (deslizar) ----------
 // O sentido vem do roteador (core/nav-transition.ts) em data-mm-nav. A tela de dentro desliza por cima,
 // vinda da direita; a de fora recua um pouco e escurece. Ao voltar é o contrário, e mais curto.

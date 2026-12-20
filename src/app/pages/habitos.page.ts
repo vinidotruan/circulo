@@ -95,7 +95,7 @@ const CHECK = 'M20 6 9 17l-5-5';
           }
 
           @if (!habits.loaded()) {
-            <p class="mm-muted" role="status">Abrindo seus hábitos…</p>
+            <p class="mm-muted hb-wait" role="status"><mm-mascote state="espera" [size]="32" /><span>Abrindo seus hábitos…</span></p>
           } @else if (!habits.habits().length) {
             <section class="hb-empty">
               <div class="hb-say"><mm-mascote state="hoje" [size]="48" /><p>Comece pequeno. Poucos minutos por dia já contam.</p></div>
@@ -112,14 +112,14 @@ const CHECK = 'M20 6 9 17l-5-5';
               </button>
             </section>
           } @else {
-            <div class="hb-say" aria-live="polite"><mm-mascote [state]="say().fire" [size]="48" /><p>{{ say().text }}</p></div>
+            <div class="hb-say" aria-live="polite"><mm-mascote [state]="say().fire" [size]="48" [pulse]="pulse()" />@for (t of [say().text]; track t) { <p class="hb-fala">{{ t }}</p> }</div>
             @for (e of habits.ended(); track e) {
               <p class="hb-ended" role="status">A dupla de {{ e }} terminou. O hábito continua seu.
                 <button type="button" class="hb-link" (click)="habits.ended.set([])">Ok</button></p>
             }
             <ul class="hb-list" [class.muitos]="habits.cards().length >= 3">
               @for (c of habits.cards(); track c.habit.id) {
-                <li class="hb-card">
+                <li class="hb-card" [class.celebra]="justDone() === c.habit.id" [style.--i]="$index">
                   <div class="hb-top">
                     <span class="hb-emo" aria-hidden="true">{{ c.habit.emoji }}</span>
                     <div class="hb-title">
@@ -132,7 +132,7 @@ const CHECK = 'M20 6 9 17l-5-5';
                       <button type="button" class="hb-done" (click)="quick(c, c.habit.usual)" [attr.aria-label]="'Feito: ' + c.habit.usual + ' minutos de ' + c.habit.name">Feito</button>
                     } @else {
                       <span class="hb-ok">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="check" /></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="check" pathLength="1" /></svg>
                         Feito hoje
                       </span>
                     }
@@ -246,6 +246,11 @@ export class HabitosPage implements OnInit, OnDestroy {
   protected readonly sheet = signal<{ habit: Habit; value: number } | null>(null);
   protected readonly undo = signal<{ habitId: string; before: number; label: string } | null>(null);
   private undoTimer?: ReturnType<typeof setTimeout>;
+  private celebrateTimer?: ReturnType<typeof setTimeout>;
+  /** O cartão que acabou de receber um "Feito": ganha a celebração (selo, check, dia de hoje). */
+  protected readonly justDone = signal('');
+  /** Sobe a cada "Feito": o mascote pula mesmo quando já estava aceso. */
+  protected readonly pulse = signal(0);
 
   protected readonly check = CHECK;
 
@@ -257,7 +262,7 @@ export class HabitosPage implements OnInit, OnDestroy {
     if (left === cards.length) return { fire: 'hoje', text: `${WEEKDAY[this.habits.thisWeek().indexOf(this.habits.today())]} é dia de ir com calma. Um registro pequeno também vale.` };
     const done = cards.length - left;
     if (left) return { fire: 'acesa', text: done === 1 ? 'Um feito hoje. O resto, só se der.' : `${done} feitos hoje. O resto, só se der.` };
-    return { fire: 'acesa', text: 'Tudo feito hoje. Bonito de ver.' };
+    return { fire: 'comemora', text: 'Tudo feito hoje. Bonito de ver.' };
   });
 
   protected readonly todayIndex = computed(() => this.habits.thisWeek().indexOf(this.habits.today()));
@@ -272,6 +277,7 @@ export class HabitosPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.undoTimer);
+    clearTimeout(this.celebrateTimer);
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
@@ -309,6 +315,11 @@ export class HabitosPage implements OnInit, OnDestroy {
 
   /** Toque rápido: 1 toque e já conta. O "Boa!" some sozinho, com Desfazer. */
   protected async quick(c: HabitCard, add: number): Promise<void> {
+    // Celebração otimista (Design, animações #2): começa no toque, antes da rede responder.
+    clearTimeout(this.celebrateTimer);
+    this.justDone.set(c.habit.id);
+    this.pulse.update((n) => n + 1);
+    this.celebrateTimer = setTimeout(() => this.justDone.set(''), 900);
     await this.run(async () => {
       const value = c.habit.unit === 'vezes' ? c.today + add : add;
       const before = await this.habits.log(c.habit.id, value);

@@ -168,9 +168,10 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .lp-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:var(--pill);background:var(--primary);color:var(--on-primary);font-weight:800;font-size:15px;animation:l-press 320ms var(--ease) 1040ms,l-out 120ms linear 1200ms both}
 .hb-ok{animation:l-chip 320ms var(--spring) 1200ms both}
 .hb-ok path{stroke-dasharray:1;animation:l-check 240ms var(--ease) 1280ms both}
-.d.hj{position:relative}
-.d.hj::after{content:"";position:absolute;inset:-1.5px;border-radius:10px;background:var(--soft);animation:l-dia 240ms var(--spring) 1320ms both}
+.d.hj{position:relative;animation:l-borda 240ms var(--ease) 1320ms both}
+.d.hj::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--soft);animation:l-dia 240ms var(--spring) 1320ms both}
 @keyframes l-in{from{opacity:0}}
+@keyframes l-borda{from{border-width:1.5px;border-color:var(--ctl)}to{border-width:0;border-color:transparent}}
 @keyframes l-out{to{opacity:0}}
 @keyframes l-hide{from{opacity:1}to{opacity:0}}
 @keyframes l-press{40%{transform:scale(.96)}}
@@ -188,6 +189,7 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   .hb-ok{animation:l-in 150ms linear 1200ms both}
   .hb-ok path{animation:none;stroke-dasharray:none}
   .d.hj::after{animation:l-in 150ms linear 1200ms both}
+  .d.hj{animation:l-borda 1ms 1275ms both}
   .masc .anel{animation:l-anel 1ms 1275ms both}
   .masc .rosto-hoje{animation:l-hide 150ms linear 1200ms both}
   .masc .rosto-acesa{animation:l-in 150ms linear 1200ms both}

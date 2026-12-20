@@ -174,4 +174,30 @@ mm-habitos-page {
     @container (min-width: 900px) {
       .hb-list.muitos { columns: 3; }
     }
+
+    /* Animações (Design, identidade/LEIA.md seção 4). Movimento reduzido: o global zera tudo; aqui volta só a opacidade. */
+    // 1 · Toque: afunda com --mm-ease e solta com a mola.
+    .hb-done, .hb-sug, .hb-chip, .hb-add { transition: transform 240ms var(--mm-spring); }
+    .hb-done:active, .hb-sug:active, .hb-chip:active { transform: scale(var(--mm-press)); transition: transform 160ms var(--mm-ease); }
+    .hb-add:active { transform: scale(0.98); transition: transform 160ms var(--mm-ease); }
+    // 2 · "Feito" no cartão: o selo entra com a mola, o check se desenha e o dia de hoje enche.
+    .hb-card.celebra .hb-ok { animation: hb-selo 320ms var(--mm-spring) both; }
+    .hb-card.celebra .hb-ok path { stroke-dasharray: 1; animation: hb-check 240ms 80ms var(--mm-ease) both; }
+    .hb-card.celebra .hb-day.today.on { animation: hb-dia 240ms 120ms var(--mm-spring) both; }
+    // 3 · Cartões entrando: sobem 8 px, um depois do outro (até o 6º).
+    .hb-list > li { animation: hb-entra 240ms var(--mm-ease) both; animation-delay: calc(min(var(--i, 0), 5) * 40ms); }
+    // 4 · Carregando: o mascote "espera" só aparece se passar de 400 ms.
+    .hb-wait { display: flex; align-items: center; gap: var(--mm-space-3); margin: 0; animation: hb-aparece 1ms 400ms both; }
+    // 5 · A fala troca esmaecendo (inclui o "Tudo feito hoje").
+    .hb-fala { animation: hb-aparece 240ms 200ms var(--mm-ease) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .hb-list > li, .hb-fala, .hb-card.celebra .hb-ok, .hb-card.celebra .hb-day.today.on { animation: mm-rm-in 150ms linear both !important; }
+      .hb-wait { animation: none !important; }
+    }
 }
+
+@keyframes hb-selo { from { opacity: 0; transform: scale(0.96); } }
+@keyframes hb-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hb-dia { from { opacity: 0; transform: scale(0.6); } }
+@keyframes hb-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes hb-aparece { from { opacity: 0; } }
