@@ -48,7 +48,7 @@ import { HapticsService } from '../core/haptics.service';
           }
         </fieldset>
 
-        <p class="mm-muted">Quando a pessoa aceitar, vocês veem o humor um do outro e o que cada um tá precisando.</p>
+        <p class="mm-muted">Quando a pessoa aceitar, vocês ficam conectados e podem fazer hábitos em dupla. Na dupla, cada um vê só em quais dias o outro fez, nunca quanto.</p>
 
         @if (error()) {
           <p class="error" role="alert" aria-live="assertive">{{ error() }}</p>
@@ -96,8 +96,8 @@ export class ConvidarPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly options: { id: Relation; title: string; desc: string }[] = [
-    { id: 'namoro', title: RELATION_LABEL.namoro, desc: 'Carinho, atenção, comida + parte íntima' },
-    { id: 'amizade', title: RELATION_LABEL.amizade, desc: 'Carinho, conversa, presente e rolê' },
+    { id: 'namoro', title: RELATION_LABEL.namoro, desc: 'Seu par: pra fazer hábitos a dois' },
+    { id: 'amizade', title: RELATION_LABEL.amizade, desc: 'Amigo, família ou colega' },
   ];
   protected readonly relationLabel = (r: Relation) => RELATION_LABEL[r];
 

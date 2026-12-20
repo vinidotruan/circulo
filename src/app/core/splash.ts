@@ -2,11 +2,11 @@ import { afterNextRender, Injector } from '@angular/core';
 import { NavigationCancel, NavigationCancellationCode, NavigationEnd, NavigationError, Router } from '@angular/router';
 
 /**
- * Tela de abertura (o medidor de humor). O HTML e o CSS ficam em src/index.html, pra pintar
+ * Tela de abertura (o mascote fecha o anel). O HTML e o CSS ficam em src/index.html, pra pintar
  * antes do bundle; aqui só decide a hora de sair.
  */
 
-/** Tempo mínimo na tela, contado do primeiro quadro: é o que a animação leva pra pousar no "alegre". */
+/** Tempo mínimo na tela, contado do primeiro quadro: é o que a animação leva pra fechar o anel e sorrir. */
 const MIN_MS = 1150;
 /** Com movimento reduzido não há animação pra esperar; só evita um pisca-pisca. */
 const MIN_STILL_MS = 400;

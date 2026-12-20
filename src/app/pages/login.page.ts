@@ -7,22 +7,20 @@ import { APP_CONFIG, DemoAccount, PRIVACY_URL } from '../core/config';
 import { KeysService } from '../core/e2e/keys.service';
 import { parseInvite } from '../core/invite.service';
 import { ThemeService } from '../core/theme.service';
-import { MoodIconComponent } from '../../lib/ui';
+import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
 
 @Component({
   selector: 'mm-login-page',
-  imports: [MoodIconComponent],
+  imports: [MascoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="wrap">
       <div class="hero">
         <div class="cats" aria-hidden="true">
-          <mm-mood-icon mood="alegre" [size]="44" style="color: var(--mm-mood-alegre)" />
-          <mm-mood-icon mood="animado" [size]="64" style="color: var(--mm-primary)" />
-          <mm-mood-icon mood="carente" [size]="44" style="color: var(--mm-mood-carente)" />
+          <mm-mascote state="acesa" [size]="72" />
         </div>
         <h1 class="title">Círculo</h1>
-        @if (!invite) { <p class="tag">Conta pra quem você gosta como você tá hoje, e o que você tá precisando.</p> }
+        @if (!invite) { <p class="tag">Hábitos em poucos toques, sozinho ou em dupla.</p> }
       </div>
 
       @if (invite) {
@@ -31,8 +29,7 @@ import { MoodIconComponent } from '../../lib/ui';
           @if (mode() === 'entrar') {
             <span>Entra na sua conta pra ver de quem é e aceitar.</span>
           } @else if (invite.relation) {
-            <span>Criando a conta por aqui, você já aceita: vocês passam a ver o humor um do outro e o que cada um tá precisando.
-              @if (invite.relation === 'namoro') { A parte íntima também fica disponível pros dois. }</span>
+            <span>Criando a conta por aqui, você já aceita: vocês ficam conectados e podem fazer hábitos em dupla. Na dupla, cada um vê só em quais dias o outro fez, nunca quanto.</span>
           } @else {
             <span>Cria a conta pra ver de quem é e aceitar.</span>
           }

@@ -7,6 +7,7 @@
 [data-theme='claro'] {
   @include c.circulo-claro;
   @include t.mm-scales;
+  @include c.circulo-fontes;
 }
 
 [data-theme='escuro'] {
@@ -174,4 +175,13 @@ textarea.mm-input { resize: none; min-height: 76px; }
 .mm-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/*
+  Desktop (≥ 1000): Hábitos, a tela principal, usa a largura toda (até 1040, em colunas).
+  Pessoas, Perfil e Adicionar são listas curtas e formulários: ficam numa coluna de leitura de 720 px alinhada ao título,
+  em vez de botões de 1000 px. Decisão do Dev, anotada em decisoes.md; o shell marca .wide.
+*/
+@media (min-width: 1000px) {
+  .mm-shell .content:not(.wide) .mm-page { max-inline-size: 720px; }
 }

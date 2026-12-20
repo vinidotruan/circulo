@@ -17,10 +17,12 @@
   color-scheme:light;
   --bg:#f4f7fd;--surface:#fff;--raised:#e6edfb;--border:#d6e0f5;--ctl:#6b7ea8;
   --text:#1e2a44;--muted:#56637f;--primary:#c9d9ff;--on-primary:#142b66;--accent:#2f5bd3;--soft:#dbe6ff;
-  --friend:#ffd5e8;--friend-ink:#8a2a5a;--card-border:transparent;--masc:#3d6be0;--masc-ink:#1e2a44;
+  --friend:#ffd5e8;--friend-ink:#8a2a5a;--card-border:transparent;
+  --circ-ring:#2f5bd3;--circ-track:#c9d9ff;--circ-face:#fff;--circ-ink:#1e2a44;--circ-blush:#ffd5e8;
   --shadow-sm:0 1px 2px rgb(30 42 68 / 6%);--shadow-md:0 8px 24px rgb(30 42 68 / 8%);
   --fh:"Bricolage Grotesque","Figtree",system-ui,sans-serif;--fb:"Figtree",system-ui,sans-serif;
   --r-sm:14px;--r-md:22px;--pill:999px;--gap:16px;
+  --ease:cubic-bezier(.2,.8,.2,1);--spring:linear(0,.38 10%,.79 22%,1.04 36%,1.09 45%,1.06 58%,1.01 72%,1);
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -28,6 +30,7 @@
     --bg:#0f1628;--surface:#141d33;--raised:#1e2a47;--border:#26345a;--ctl:#6b7cab;
     --text:#e3e9f8;--muted:#9aa8c8;--primary:#8fb0ff;--on-primary:#0b1530;--accent:#8fb0ff;--soft:#2a3d6e;
     --friend:#f5c2e7;--friend-ink:#11111b;--card-border:#26345a;
+    --circ-ring:#8fb0ff;--circ-track:#2a3d6e;
     --shadow-sm:none;--shadow-md:none;
   }
 }
@@ -47,19 +50,12 @@ a{color:inherit}
 /* Ícones: um só conjunto de linha, o do app */
 svg.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
-/* Mascote do app (CSS, sem imagem) */
-.masc{--s:48px;display:inline-block;position:relative;width:var(--s);height:var(--s);flex:none;border-radius:50%;border:calc(var(--s)*.15) solid var(--masc);background:#fff;animation:bob 3.4s ease-in-out infinite}
-.masc::after{content:"";position:absolute;left:50%;bottom:20%;width:calc(var(--s)*.16);height:calc(var(--s)*.08);transform:translateX(-50%);border:calc(var(--s)*.035) solid var(--masc-ink);border-top:0;border-radius:0 0 99px 99px}
-.masc .e{position:absolute;top:22%;width:calc(var(--s)*.2);height:calc(var(--s)*.25);background:#fff;border:calc(var(--s)*.03) solid var(--masc-ink);border-radius:50%;overflow:hidden;animation:blink 5s infinite}
-.masc .e:first-child{left:16%}.masc .e:last-child{right:16%}
-.masc .e i{position:absolute;width:52%;height:52%;border-radius:50%;background:#1d1a16;left:24%;top:30%;animation:look 6s ease-in-out infinite}
-.masc .e i::after{content:"";position:absolute;width:36%;height:36%;border-radius:50%;background:#fff;top:14%;left:18%}
-.masc.feliz .e{height:calc(var(--s)*.1);top:34%;background:transparent;border-bottom:0;border-radius:99px 99px 0 0;animation:none}
-.masc.feliz .e i{display:none}
+/* Mascote único do Círculo (identidade/mascote-*.svg): anel aberto = hoje, anel fechado = feito */
+.circ{flex:none;display:block;animation:bob 3.4s ease-in-out 1}
+.circ-olhos{transform-box:fill-box;transform-origin:center;animation:blink 2.4s 1}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(-2deg)}}
-@keyframes look{0%,35%{transform:none}45%,65%{transform:translate(-30%,8%)}75%,100%{transform:translate(28%,-4%)}}
 @keyframes blink{0%,47%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.08)}}
-@media (prefers-reduced-motion:reduce){.masc,.masc .e,.masc .e i{animation:none}}
+/* O mascote só se mexe nos primeiros segundos: nada se move sozinho por mais de 5 s (WCAG 2.2.2) */
 
 /* Topo */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px}
@@ -67,12 +63,13 @@ svg.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-wi
 .top nav{display:flex;align-items:center;gap:8px}
 .lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-weight:700;font-size:15px;text-decoration:none;color:var(--muted)}
 .lnk:hover{color:var(--text);text-decoration:underline}
-@media (max-width:599px){.top .lnk{display:none}}
+@media (max-width:599px){.top .btn{display:none}}
 footer .lnk{margin-right:-12px}
 
 /* Botões */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:var(--pill);font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap;background:var(--primary);color:var(--on-primary);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
-.btn:active{transform:scale(.98)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:var(--pill);font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap;background:var(--primary);color:var(--on-primary);transition:transform 240ms var(--spring)}
+.btn:active{transform:scale(.98);transition:transform 160ms var(--ease)}
+.btn-sm:active{transform:scale(.96)}
 .btn-sm{min-height:44px;padding:0 16px;font-size:15px}
 .btn svg.ico{width:20px;height:20px}
 
@@ -154,6 +151,48 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   .end .btn{width:auto}
 }
 
+/* Animações (identidade/LEIA.md, seção Animações). Só CSS: a demo toca uma vez, 1,2 s depois de abrir. */
+.hero>*{animation:l-up 280ms var(--ease) backwards}
+.hero>:nth-child(2){animation-delay:120ms}
+@keyframes l-up{from{opacity:0;transform:translateY(8px)}}
+.masc{position:relative;flex:none;width:48px;height:48px;animation:l-hop 300ms var(--ease) 1620ms}
+.masc .anel{animation:l-anel 360ms var(--ease) 1320ms both}
+.masc .rosto-hoje{animation:l-hide 80ms linear 1540ms both}
+.masc .rosto-acesa{animation:l-in 100ms linear 1620ms both}
+.faisca{position:absolute;left:21px;top:21px;width:6px;height:6px;border-radius:50%;background:var(--circ-ring);opacity:0;animation:l-faisca 480ms var(--ease) 1440ms}
+.faisca:nth-child(even){width:4px;height:4px;left:22px;top:22px}
+.faisca:nth-child(2){--x:0;--y:-32px}.faisca:nth-child(3){--x:23px;--y:-13px}.faisca:nth-child(4){--x:28px;--y:16px}
+.faisca:nth-child(5){--x:0;--y:26px}.faisca:nth-child(6){--x:-28px;--y:16px}.faisca:nth-child(7){--x:-23px;--y:-13px}
+.acao{display:grid;flex:none}
+.acao>*{grid-area:1/1;justify-self:end;align-self:center}
+.lp-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:var(--pill);background:var(--primary);color:var(--on-primary);font-weight:800;font-size:15px;animation:l-press 320ms var(--ease) 1040ms,l-out 120ms linear 1200ms both}
+.hb-ok{animation:l-chip 320ms var(--spring) 1200ms both}
+.hb-ok path{stroke-dasharray:1;animation:l-check 240ms var(--ease) 1280ms both}
+.d.hj{position:relative}
+.d.hj::after{content:"";position:absolute;inset:-1.5px;border-radius:10px;background:var(--soft);animation:l-dia 240ms var(--spring) 1320ms both}
+@keyframes l-in{from{opacity:0}}
+@keyframes l-out{to{opacity:0}}
+@keyframes l-hide{from{opacity:1}to{opacity:0}}
+@keyframes l-press{40%{transform:scale(.96)}}
+@keyframes l-chip{from{opacity:0;transform:scale(.96)}}
+@keyframes l-check{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes l-dia{from{opacity:0;transform:scale(.6)}}
+@keyframes l-anel{from{stroke-dasharray:78 22}to{stroke-dasharray:100 0}}
+@keyframes l-hop{50%{transform:translateY(-6px)}}
+@keyframes l-faisca{0%{opacity:1;transform:scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+/* Movimento reduzido: nada se desloca; só troca de opacidade (o anel muda de uma vez) */
+@media (prefers-reduced-motion:reduce){
+  .circ,.circ-olhos,.masc,.faisca,.lp-btn,.btn,.btn:active{animation:none;transition:none;transform:none}
+  .hero>*{animation:l-in 150ms linear backwards}
+  .lp-btn{animation:l-out 150ms linear 1200ms both}
+  .hb-ok{animation:l-in 150ms linear 1200ms both}
+  .hb-ok path{animation:none;stroke-dasharray:none}
+  .d.hj::after{animation:l-in 150ms linear 1200ms both}
+  .masc .anel{animation:l-anel 1ms 1275ms both}
+  .masc .rosto-hoje{animation:l-hide 150ms linear 1200ms both}
+  .masc .rosto-acesa{animation:l-in 150ms linear 1200ms both}
+}
+
 /* Página de privacidade */
 .priv{max-width:720px;padding-top:24px;padding-bottom:64px}
 .priv h1{font-size:clamp(1.9rem,5vw,2.6rem);margin-bottom:12px}
@@ -180,7 +219,13 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 </svg>
 
 <header class="wrap top">
-  <a class="brand" href="./" aria-label="Círculo, início"><span class="masc" style="--s:36px" aria-hidden="true"><span class="e"><i></i></span><span class="e"><i></i></span></span>Círculo</a>
+  <a class="brand" href="./" aria-label="Círculo, início"><svg class="circ circ--acesa" viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+  <circle cx="24" cy="24" r="20.5" fill="none" stroke-width="5" style="stroke:var(--circ-ring,#2f5bd3)"/>
+  <circle cx="24" cy="24" r="17.5" style="fill:var(--circ-face,#fff)"/>
+  <circle cx="14.6" cy="27" r="2.4" style="fill:var(--circ-blush,#ffd5e8)"/><circle cx="33.4" cy="27" r="2.4" style="fill:var(--circ-blush,#ffd5e8)"/>
+  <path d="M15.4 22.4q2.6-3.2 5.2 0M27.4 22.4q2.6-3.2 5.2 0" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--circ-ink,#1e2a44)"/>
+  <path d="M19.4 28.2q4.6 4.6 9.2 0" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--circ-ink,#1e2a44)"/>
+</svg>Círculo</a>
   <nav aria-label="Principal">
     <a class="lnk" href="./privacidade.html">Privacidade</a>
     <a class="btn btn-sm" href="./app/">Abrir o app</a>
@@ -190,7 +235,7 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 <main id="conteudo" class="wrap priv">
   <h1>Privacidade no Círculo</h1>
   <p class="lead">O que você registra é cifrado no seu aparelho antes de sair dele. O servidor guarda só texto embaralhado, que ele não consegue ler.</p>
-  <p class="nota">Rascunho de 20/12/2026, antes do lançamento.</p>
+  <p class="nota">Versão de 20/12/2026, rascunho antes do lançamento.</p>
 
   <h2>O que fica cifrado (o servidor não lê)</h2>
   <ul>
@@ -205,6 +250,17 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     <li>Seu nome de usuário, para outra pessoa conseguir te achar e te adicionar.</li>
     <li>Com quem você está conectado, os pedidos de conexão (nome de usuário de quem pediu e de quem recebeu) e o tipo da conexão.</li>
     <li>Quando algo mudou (datas), e a sua chave pública, que serve para os outros cifrarem coisas só para você.</li>
+    <li>Quantos hábitos você tem, em que semanas você registrou algo e a hora da última gravação. Em que semanas a sua dupla teve "feito hoje".</li>
+    <li>Os convites que você criou: tipo, quando vencem e quem usou.</li>
+    <li>Quem você bloqueou (a pessoa, não o motivo).</li>
+    <li>O Firebase registra quando você criou a conta e quando entrou pela última vez.</li>
+  </ul>
+
+  <h2>Para que usamos e com qual base</h2>
+  <ul>
+    <li>Conta e hábitos: para o app funcionar, que é o serviço que você pediu (LGPD, art. 7º, V).</li>
+    <li>Dupla: só se você convidar ou aceitar. É o seu consentimento (art. 7º, I), e você pode tirá-lo saindo da dupla ou desfazendo a conexão.</li>
+    <li>Se um hábito disser algo sobre a sua saúde, ele continua cifrado e só serve para te mostrar o seu progresso.</li>
   </ul>
 
   <h2>Sem e-mail, sem telefone</h2>
@@ -215,18 +271,27 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 
   <h2>Quanto tempo os dados ficam</h2>
   <ul>
-    <li>Os dias que a dupla vê somem sozinhos depois de umas 5 semanas.</li>
+    <li>Os dias que a dupla vê são apagados pelo app, o seu ou o da sua dupla, umas 5 semanas depois. Se nenhum dos dois abrir mais o app, eles ficam, cifrados, até a conexão ou a conta ser apagada.</li>
     <li>O resto fica até você apagar ou excluir a conta.</li>
   </ul>
 
   <h2>Excluir a conta</h2>
   <p>Em Perfil, toque em "Excluir conta". O app apaga o seu login e os seus dados, incluindo o que estava na dupla. Quem fazia dupla com você fica com o próprio hábito, agora sozinho.</p>
 
+  <h2>Seus direitos</h2>
+  <p>Você pode acessar, corrigir, apagar e levar os seus dados, e tirar o consentimento da dupla (LGPD, art. 18). No app, você corrige seu nome e sua foto, apaga hábitos e exclui a conta. Para receber uma cópia dos seus dados, peça pelo canal de contato.</p>
+
   <h2>Onde os dados ficam</h2>
-  <p>O banco vai ficar no Firebase, um serviço do Google. Mesmo lá, o que está na lista "cifrado" continua ilegível.</p>
+  <p>O banco fica no Firebase, um serviço do Google, que pode guardar os dados fora do Brasil (LGPD, art. 33). A região do servidor aparece aqui quando o projeto for criado. Mesmo lá, o que está na lista "cifrado" continua ilegível.</p>
+
+  <h2>Idade mínima</h2>
+  <p>A idade mínima para usar o Círculo será informada aqui antes do lançamento.</p>
+
+  <h2>Mudanças nesta página</h2>
+  <p>A data da versão fica no topo. Se algo importante mudar, o app avisa antes de a mudança valer.</p>
 
   <h2>Contato</h2>
-  <p>O canal para pedidos sobre seus dados será definido antes do lançamento.</p>
+  <p>Quem responde pelo app e o canal para pedidos sobre seus dados serão informados aqui antes do lançamento.</p>
 
   <p><a class="more" href="./">Voltar para o início</a></p>
 </main>

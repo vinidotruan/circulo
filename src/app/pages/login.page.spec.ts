@@ -144,15 +144,15 @@ describe('LoginPage: chegou por um convite', () => {
     });
   });
 
-  it('abre em Criar conta, diz do que é o convite e, no namoro, avisa da parte íntima', async () => {
+  it('abre em Criar conta, diz do que é o convite e o que a dupla vê', async () => {
     await open('/convite/abc?r=namoro');
     expect(el.querySelector('[name=maior]')).not.toBeNull();
     expect(el.querySelector('.invite')!.textContent).toContain('convite de namoro');
-    expect(el.querySelector('.invite')!.textContent).toContain('íntima');
+    expect(el.querySelector('.invite')!.textContent).toContain('nunca quanto');
     expect(el.querySelector('button[type=submit]')!.textContent).toContain('Criar conta e aceitar');
   });
 
-  it('amizade não fala da parte íntima', async () => {
+  it('no Círculo não há parte íntima, nem no namoro nem na amizade', async () => {
     await open('/convite/abc?r=amizade');
     expect(el.querySelector('.invite')!.textContent).toContain('convite de amizade');
     expect(el.querySelector('.invite')!.textContent).not.toContain('íntima');

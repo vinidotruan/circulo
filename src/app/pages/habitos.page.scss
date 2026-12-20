@@ -151,15 +151,27 @@ mm-habitos-page {
     .hb-sug, .hb-chip { min-height: var(--mm-touch); }
     .hb-who { overflow: hidden; text-overflow: ellipsis; }
     .hb-ended { margin: 0; padding: var(--mm-space-3) var(--mm-space-4); border-radius: var(--mm-radius-sm); background: var(--mm-surface-raised); font-size: var(--mm-text-sm); display: flex; gap: var(--mm-space-3); justify-content: space-between; align-items: center; }
-    /* O app fica numa coluna de celular até no Mac; a grade larga só entra se a página tiver espaço. */
+    /*
+      Desktop (Design, identidade 20/12): o conteúdo vai até 1040 px ao lado das abas.
+      Pela largura da página, não da tela: 2 colunas de cartões a partir de ~1000 px de tela, 3 a partir de ~1280.
+    */
+    .hb-notes { display: flex; flex-direction: column; gap: var(--mm-page-gap); }
     .mm-page { container-type: inline-size; }
-    @container (min-width: 900px) {
+    @container (min-width: 640px) {
       .hb-list { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; gap: var(--mm-space-6); }
-      .hb-list.muitos { display: block; columns: 3; column-gap: var(--mm-space-6); }        
+      .hb-list.muitos { display: block; columns: 2; column-gap: var(--mm-space-6); }
       .hb-list.muitos > li { break-inside: avoid; margin-bottom: var(--mm-space-6); }
       .hb-list.muitos > li:last-child { margin-bottom: 0; }
       .hb-card { padding: var(--mm-space-5); }
       .hb-add { min-height: 128px; }
-      .hb-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mm-space-4) var(--mm-space-6); }
+      .hb-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mm-space-4) var(--mm-space-6); align-content: start; }
+      .hb-empty > :not(.hb-add) { grid-column: 1; }
+      .hb-empty > .hb-add { grid-column: 2; grid-row: 1 / span 4; min-height: 0; }
+      .hb-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--mm-space-4) var(--mm-space-6); align-items: start; }
+      /* O formulário é curto: numa coluna de leitura fica mais fácil de seguir do que esticado. */
+      .hb-form { max-width: 640px; }
+    }
+    @container (min-width: 900px) {
+      .hb-list.muitos { columns: 3; }
     }
 }

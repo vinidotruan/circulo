@@ -11,8 +11,8 @@ export function startEasterEgg(doc: Document = document): void {
   if (Capacitor.isNativePlatform()) return;
   console.log(
     `%c  ●   ●\n  ╰───╯  %cOi, dev! Achou o Círculo por dentro.\n%cMe acha no GitHub: ${GITHUB}`,
-    'color:#8b5cf6;font:700 20px/1.2 monospace',
-    'color:#8b5cf6;font:700 16px sans-serif',
+    'color:#2f5bd3;font:700 20px/1.2 monospace',
+    'color:#2f5bd3;font:700 16px sans-serif',
     'font:14px sans-serif',
   );
   doc.addEventListener('keydown', (e) => {

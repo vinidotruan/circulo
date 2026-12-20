@@ -100,6 +100,24 @@ export const DEFAULT_TABS: Tab[] = [
       border-radius: 9px; background: var(--mm-primary-strong); color: var(--mm-surface); box-shadow: 0 0 0 2px var(--mm-surface);
       font-size: 0.6875rem; font-weight: 700; line-height: 18px; text-align: center; animation: pop 200ms var(--mm-ease);
     }
+    /* Desktop: a barra vira a lista lateral do shell (itens de 44 px, ícone 22, pílula na linha toda). */
+    @media (min-width: 1000px) {
+      nav { grid-auto-flow: row; grid-auto-columns: auto; align-content: start; gap: var(--mm-space-1); padding: 0 var(--mm-space-3); border: 0; box-shadow: none; }
+      button { flex-direction: row; justify-content: flex-start; gap: var(--mm-space-3); min-height: 44px; padding: 0 var(--mm-space-3); isolation: isolate; }
+      button::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--mm-radius-pill);
+        background: var(--mm-primary); opacity: 0; transform: scaleX(0.9); transition: transform 240ms var(--mm-ease), opacity var(--mm-duration) var(--mm-ease);
+      }
+      button.on::before { opacity: 1; transform: none; }
+      button.on { color: var(--mm-on-primary); }
+      .icon { width: 22px; height: 22px; }
+      .icon::before { display: none; }
+      .icon svg { width: 22px; height: 22px; }
+      .label { font-size: 0.9375rem; }
+      .badge { top: -6px; left: 14px; }
+      button:active .icon { transform: none; }
+      button:active { transform: scale(0.98); }
+    }
     @keyframes hop { 40% { transform: translateY(-2px); } }
     @keyframes pop { from { opacity: 0; transform: scale(0.9); } }
   `,

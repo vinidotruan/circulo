@@ -51,7 +51,7 @@ import { ToastService } from '../core/toast.service';
         <h1 class="mm-h1">Começar do zero</h1>
         <p>Sem o código, o que você escreveu até hoje não abre mais. <strong>Não tem como desfazer.</strong></p>
         <ul>
-          <li>Some: seus humores, barrinhas, coisinhas, recados e fotos.</li>
+          <li>Some: seus hábitos e os dias registrados.</li>
           <li>Fica: seu &#64;, sua senha e as pessoas conectadas.</li>
           <li>Cada pessoa recebe um aviso de que a sua chave mudou.</li>
         </ul>

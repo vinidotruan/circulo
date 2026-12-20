@@ -33,15 +33,14 @@ import { DataService } from '../core/data.service';
           <h2 class="mm-h2">O que é apagado na hora</h2>
           <ul>
             <li>Seu login, seu nome e seu @ (que fica livre pra outra pessoa usar)</li>
-            <li>Seu humor compartilhado, suas barrinhas (inclusive as íntimas) e suas coisinhas de casal</li>
-            <li>Seus recados e fotos nos murais, sua foto de perfil e as fotos dos seus humores</li>
+            <li>Seus hábitos e os dias registrados, inclusive os que a dupla via</li>
+            <li>Sua foto de perfil</li>
             <li>Suas conexões, pedidos, convites e bloqueios</li>
             <li>A sua chave e o código de recuperação, que param de funcionar</li>
           </ul>
           <h2 class="mm-h2">O que continua guardado</h2>
           <ul>
             <li>Denúncias que você fez ou recebeu, trancadas: só a moderação abre</li>
-            <li>Recados que outras pessoas escreveram, que são delas</li>
             <li>Seu nome na lista de quem bloqueou você, que só essa pessoa abre</li>
           </ul>
         </section>

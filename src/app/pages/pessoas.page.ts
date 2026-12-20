@@ -15,7 +15,7 @@ import { ToastService } from '../core/toast.service';
   template: `
     <div class="mm-page">
       <h1 class="mm-h1">Pessoas</h1>
-      <p class="mm-muted">Como tá todo mundo hoje</p>
+      <p class="mm-muted">Quem pode fazer hábitos em dupla com você</p>
 
       @if (!shown()) {
         <!-- Ainda não sei quem são as pessoas (ou o resto vem logo atrás): cartões em bloco, do tamanho dos de verdade. Não dá pra tocar. -->

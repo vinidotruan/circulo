@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ButtonComponent } from '../../lib/ui';
-import { FoguinhoComponent } from '../../lib/ui/foguinho/foguinho.component';
-import type { FireState } from '../../lib/ui/foguinho/foguinho';
+import { MascoteComponent, type MascoteState } from '../../lib/ui/mascote/mascote.component';
 import { HapticsService } from '../core/haptics.service';
 import { HabitCard, HabitsService, DuoInvite, MAX_HABITS } from '../core/habits/habits.service';
 import type { Habit, HabitUnit } from '../core/habits/habit-types';
@@ -21,7 +20,7 @@ const CHECK = 'M20 6 9 17l-5-5';
 
 @Component({
   selector: 'mm-habitos-page',
-  imports: [ButtonComponent, FoguinhoComponent],
+  imports: [ButtonComponent, MascoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mm-page">
@@ -70,7 +69,7 @@ const CHECK = 'M20 6 9 17l-5-5';
               </fieldset>
             }
             <!-- Ordem do Design (05:39): dupla antes do botão, para ninguém criar sem ver a opção. -->
-            <div class="hb-say"><mm-foguinho state="hoje" [size]="48" /><p>Comece pequeno. Dois ou três hábitos já é bastante.</p></div>
+            <div class="hb-say"><mm-mascote state="hoje" [size]="48" /><p>Comece pequeno. Dois ou três hábitos já é bastante.</p></div>
             <p class="hb-priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 10v4l2 2M10 3h4"/></svg><span><strong>Hábito leva tempo.</strong> Num estudo, ficar automático levou uns 2 meses em média, e variou muito de pessoa para pessoa. Pular um dia não estraga nada.</span></p>
             @if (error()) { <p class="hb-error" role="alert">{{ error() }}</p> }
             <mm-button size="lg" type="submit" [block]="true" [loading]="busy()" [disabled]="!form().name.trim() || !(form().usual > 0)">Criar hábito</mm-button>
@@ -99,7 +98,7 @@ const CHECK = 'M20 6 9 17l-5-5';
             <p class="mm-muted" role="status">Abrindo seus hábitos…</p>
           } @else if (!habits.habits().length) {
             <section class="hb-empty">
-              <div class="hb-say"><mm-foguinho state="hoje" [size]="48" /><p>Comece pequeno. Poucos minutos por dia já contam.</p></div>
+              <div class="hb-say"><mm-mascote state="hoje" [size]="48" /><p>Comece pequeno. Poucos minutos por dia já contam.</p></div>
               <h2 class="mm-h2">Comece pequeno</h2>
               <p class="mm-muted">Um hábito de poucos minutos por dia. Toque em um para começar ou crie o seu.</p>
               <div class="hb-sugs">
@@ -107,9 +106,13 @@ const CHECK = 'M20 6 9 17l-5-5';
                   <button type="button" class="hb-sug" (click)="startWith(s)"><span aria-hidden="true">{{ s.emoji }}</span> {{ s.name }}</button>
                 }
               </div>
+              <button type="button" class="hb-add" (click)="startWith()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Criar do meu jeito
+              </button>
             </section>
           } @else {
-            <div class="hb-say" aria-live="polite"><mm-foguinho [state]="say().fire" [size]="48" /><p>{{ say().text }}</p></div>
+            <div class="hb-say" aria-live="polite"><mm-mascote [state]="say().fire" [size]="48" /><p>{{ say().text }}</p></div>
             @for (e of habits.ended(); track e) {
               <p class="hb-ended" role="status">A dupla de {{ e }} terminou. O hábito continua seu.
                 <button type="button" class="hb-link" (click)="habits.ended.set([])">Ok</button></p>
@@ -174,13 +177,7 @@ const CHECK = 'M20 6 9 17l-5-5';
 
           @if (habits.error() || error()) { <p class="hb-error" role="alert">{{ habits.error() || error() }}</p> }
 
-          @if (habits.loaded() && !habits.habits().length) {
-            <button type="button" class="hb-add" (click)="startWith()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Criar do meu jeito
-            </button>
-          }
-
+          <div class="hb-notes">
           @if (habits.habits().length) {
             <p class="hb-rule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span>+1 por dia feito. +1 extra quando a dupla também fez. Zera na segunda.</span></p>
           }
@@ -188,6 +185,7 @@ const CHECK = 'M20 6 9 17l-5-5';
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
             <span>Seus hábitos vão cifrados: nem o servidor consegue ler. O dia vira às 4h.</span>
           </p>
+          </div>
           @if (habits.habits().length || habits.invites().length) {
             <button type="button" class="hb-link hb-danger" (click)="wipe()">{{ confirmWipe() ? 'Tocar de novo para apagar todos os hábitos' : 'Apagar só os hábitos' }}</button>
           }
@@ -251,8 +249,8 @@ export class HabitosPage implements OnInit, OnDestroy {
 
   protected readonly check = CHECK;
 
-  /** A fala do foguinho no topo da lista: segue o que falta hoje. */
-  protected readonly say = computed<{ fire: FireState; text: string }>(() => {
+  /** A fala do mascote no topo da lista: segue o que falta hoje. */
+  protected readonly say = computed<{ fire: MascoteState; text: string }>(() => {
     const cards = this.habits.cards();
     const left = cards.filter((c) => !c.today).length;
     // Sem cobrança nem "falta N" (pesquisa de retenção; tabela do Design em lista-cartoes/LEIA.md).

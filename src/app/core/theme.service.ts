@@ -3,8 +3,8 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { storage } from './storage';
 
 /** Fundo e primária de cada tema (iguais aos de _circulo.scss e do index.html). */
-export const THEME_BG = { claro: '#f8f5ff', escuro: '#1e1e2e' } as const;
-export const THEME_PRIMARY = { claro: '#dccdfb', escuro: '#cba6f7' } as const;
+export const THEME_BG = { claro: '#f4f7fd', escuro: '#0f1628' } as const;
+export const THEME_PRIMARY = { claro: '#c9d9ff', escuro: '#8fb0ff' } as const;
 
 export type Theme = 'claro' | 'escuro';
 
