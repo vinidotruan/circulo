@@ -1,0 +1,165 @@
+// Estilos da aba Hábitos. Ficam no CSS global (o da tela passou do limite de 8 kB do build),
+// mas todos presos em `mm-habitos-page`, então não vazam para outras telas.
+mm-habitos-page {
+  display: block;
+    .hb-head { display: flex; flex-direction: column; gap: var(--mm-space-1); }
+    .hb-points { margin: 0; color: var(--mm-text-muted); }
+    .hb-points strong { color: var(--mm-text); font-size: var(--mm-text-lg); }
+    .hb-small { font-size: var(--mm-text-xs); }
+    .hb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mm-space-3); }
+    .hb-card {
+      background: var(--mm-surface); border: var(--mm-border-width) solid var(--mm-card-border); border-radius: var(--mm-radius-md);
+      padding: var(--mm-space-4); display: flex; flex-direction: column; gap: var(--mm-space-3); box-shadow: var(--mm-shadow-sm);
+    }
+    .hb-card p { margin: 0; }
+    .hb-top { display: flex; align-items: center; gap: var(--mm-space-3); }
+    .hb-emo { font-size: 28px; line-height: 1; }
+    .hb-title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .hb-done {
+      min-height: var(--mm-touch); min-width: var(--mm-touch); padding: 0 var(--mm-space-4); border-radius: var(--mm-radius-pill);
+      border: 0; background: var(--mm-primary); color: var(--mm-on-primary); font: inherit; font-weight: 700; cursor: pointer;
+    }
+    .hb-done:active { transform: scale(var(--mm-press)); }
+    .hb-week { display: grid; grid-template-columns: 64px repeat(7, 1fr); gap: var(--mm-space-1); align-items: center; }
+    .hb-who { font-size: var(--mm-text-xs); color: var(--mm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hb-day {
+      display: grid; place-items: center; height: 28px; border-radius: var(--mm-radius-sm); font-size: var(--mm-text-xs);
+      border: var(--mm-border-width) solid var(--mm-border-strong); color: var(--mm-text-muted);
+    }
+    .hb-day.on { background: var(--mm-primary); border-color: var(--mm-primary); color: var(--mm-on-primary); font-weight: 700; }
+    .hb-day.today { outline: 2px solid var(--mm-focus); outline-offset: 1px; }
+    .hb-together { color: var(--mm-text); font-weight: 700; }
+    .hb-row { display: flex; gap: var(--mm-space-2); flex-wrap: wrap; align-items: center; }
+    .hb-actions { justify-content: flex-start; }
+    .hb-link {
+      background: none; border: 0; padding: var(--mm-space-2) 0; min-height: var(--mm-touch); font: inherit; font-size: var(--mm-text-sm);
+      color: var(--mm-primary-strong); font-weight: 700; cursor: pointer; text-align: left;
+    }
+    .hb-danger { color: var(--mm-danger); }
+    .hb-error { color: var(--mm-danger); margin: 0; }
+    .hb-empty { display: flex; flex-direction: column; gap: var(--mm-space-3); }
+    .hb-empty p { margin: 0; }
+    .hb-sugs { display: flex; flex-wrap: wrap; gap: var(--mm-space-2); }
+    .hb-sug, .hb-chip {
+      min-height: var(--mm-touch); padding: 0 var(--mm-space-4); border-radius: var(--mm-radius-pill); cursor: pointer; font: inherit;
+      border: var(--mm-border-width) solid var(--mm-border-strong); background: var(--mm-surface); color: var(--mm-text);
+    }
+    .hb-chip.on { background: var(--mm-primary); border-color: var(--mm-primary); color: var(--mm-on-primary); font-weight: 700; }
+    .hb-rule { margin: 0; font-size: var(--mm-text-xs); color: var(--mm-text-muted); }
+    .hb-priv { margin: 0; display: flex; gap: var(--mm-space-2); align-items: center; font-size: var(--mm-text-xs); color: var(--mm-text-muted); }
+    .hb-priv svg { flex: none; }
+    .hb-say { display: flex; gap: var(--mm-space-3); align-items: flex-end; }
+    .hb-say mm-foguinho { flex: none; }
+    .hb-say p {
+      margin: 0; padding: 10px 14px; font-size: var(--mm-text-sm); background: var(--mm-surface);
+      border: var(--mm-border-width) solid var(--mm-card-border); border-radius: 18px 18px 18px 6px; box-shadow: var(--mm-shadow-sm);
+    }
+    .hb-ok {
+      display: inline-flex; align-items: center; gap: var(--mm-space-1); min-height: var(--mm-touch);
+      font-size: var(--mm-text-sm); font-weight: 700; color: var(--mm-primary-strong);
+    }
+    .hb-add {
+      display: flex; align-items: center; justify-content: center; gap: var(--mm-space-2); width: 100%; min-height: 56px; cursor: pointer;
+      border: 2px dashed var(--mm-border-strong); border-radius: var(--mm-radius-md); background: transparent; color: var(--mm-text);
+      font: inherit; font-weight: 700;
+    }
+    .hb-add:active { transform: scale(var(--mm-press)); }
+    .hb-duo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--mm-space-2); }
+    .hb-duo legend { margin-bottom: var(--mm-space-2); }
+    .hb-chip[aria-checked='true'] { font-weight: 700; }
+    .hb-form { display: flex; flex-direction: column; gap: var(--mm-space-4); }
+    .hb-back { align-self: flex-start; }
+    .hb-measure { display: grid; grid-template-columns: 1fr 96px; gap: var(--mm-space-2) var(--mm-space-3); align-items: end; }
+    .hb-measure .hb-small { grid-column: 1 / -1; }
+    .hb-measure .hb-seg { flex-wrap: nowrap; }
+    .hb-measure .hb-seg label { flex: 1; }
+    .hb-emojis, .hb-seg { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--mm-space-2); }
+    .hb-emojis legend, .hb-seg legend { margin-bottom: var(--mm-space-2); }
+    .hb-emoji input, .hb-seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .hb-emoji {
+      width: var(--mm-touch); height: var(--mm-touch); display: grid; place-items: center; font-size: 22px; cursor: pointer;
+      border-radius: var(--mm-radius-sm); border: var(--mm-border-width) solid var(--mm-border-strong);
+    }
+    .hb-emoji.on, .hb-seg label.on { border-color: var(--mm-primary); box-shadow: 0 0 0 2px var(--mm-primary); }
+    .hb-emoji:focus-within, .hb-seg label:focus-within { outline: 2px solid var(--mm-focus); outline-offset: 2px; }
+    .hb-seg label {
+      flex: 1; min-height: var(--mm-touch); display: grid; place-items: center; cursor: pointer; font-weight: 700;
+      border-radius: var(--mm-radius-pill); border: var(--mm-border-width) solid var(--mm-border-strong);
+    }
+    .hb-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 20; }
+    .hb-sheet {
+      position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(480px, 100%); box-sizing: border-box; z-index: 21;
+      background: var(--mm-surface-raised); border-radius: var(--mm-radius-md) var(--mm-radius-md) 0 0;
+      padding: var(--mm-space-6) var(--mm-space-4) calc(var(--mm-space-6) + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: var(--mm-space-4); align-items: center;
+    }
+    .hb-sheet .mm-h2 { margin: 0; }
+    .hb-value { margin: 0; font-size: var(--mm-text-xl); font-weight: 700; }
+    .hb-step {
+      min-width: 72px; min-height: 52px; border-radius: var(--mm-radius-pill); font: inherit; font-size: var(--mm-text-lg); font-weight: 700;
+      border: var(--mm-border-width) solid var(--mm-border-strong); background: var(--mm-surface); color: var(--mm-text); cursor: pointer;
+    }
+    .hb-sheet .hb-row { justify-content: center; }
+    .hb-toast {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 15;
+      display: flex; gap: var(--mm-space-3); align-items: center; padding: var(--mm-space-2) var(--mm-space-2) var(--mm-space-2) var(--mm-space-4);
+      background: var(--mm-text); color: var(--mm-bg); border-radius: var(--mm-radius-pill); font-size: var(--mm-text-sm); font-weight: 700;
+      box-shadow: var(--mm-shadow-md); max-width: calc(100vw - 2 * var(--mm-space-4)); box-sizing: border-box;
+    }
+    .hb-toast button {
+      min-height: 40px; padding: 0 var(--mm-space-3); border-radius: var(--mm-radius-pill); border: 0; cursor: pointer;
+      background: var(--mm-bg); color: var(--mm-text); font: inherit; font-weight: 700;
+    }
+    /* Lista de cartões do Design (lista-cartoes.css, 19/12). Fica por último: vale sobre o que está acima. */
+    .hb-points { font-size: var(--mm-text-sm); color: var(--mm-text-muted); margin: var(--mm-space-2) 0 0; }
+    .hb-say { display: flex; align-items: flex-end; gap: var(--mm-space-3); }            
+    .hb-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mm-space-4); }
+    .hb-card {
+      background: var(--mm-surface); border: 1.5px solid var(--mm-card-border); border-radius: var(--mm-radius-md);
+      box-shadow: var(--mm-shadow-md); padding: var(--mm-space-4); display: flex; flex-direction: column; gap: var(--mm-space-3);
+    }
+    .hb-top { display: flex; align-items: center; gap: var(--mm-space-3); }
+    .hb-emo { width: 44px; height: 44px; border-radius: 50%; background: var(--mm-surface-raised); display: grid; place-items: center; font-size: 24px; flex: none; }
+    .hb-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mm-space-1); }
+    .hb-title strong { font-size: 1rem; line-height: 1.25; }                               
+    .hb-small { font-size: var(--mm-text-xs); color: var(--mm-text-muted); }
+    .hb-done {
+      min-height: var(--mm-touch); min-width: 64px; padding: 0 var(--mm-space-4); border: 0; border-radius: var(--mm-radius-pill);
+      background: var(--mm-primary); color: var(--mm-on-primary); font: inherit; font-weight: 800; font-size: 0.9375rem; flex: none; white-space: nowrap;
+    }
+    .hb-done:active { transform: scale(var(--mm-press)); }
+    .hb-ok { display: inline-flex; align-items: center; gap: var(--mm-space-1); min-height: var(--mm-touch); color: var(--mm-accent); font-weight: 800; font-size: var(--mm-text-sm); flex: none; white-space: nowrap; }
+    .hb-ok svg { width: 18px; height: 18px; }                                              
+    .hb-week { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: var(--mm-space-1); align-items: center; }
+    .hb-who { font-size: 0.75rem; font-weight: 700; color: var(--mm-text-muted); white-space: nowrap; }
+    .hb-day { display: grid; place-items: center; height: 32px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; color: var(--mm-text-muted); border: 1.5px dashed var(--mm-ctl); }
+    .hb-day.on { background: var(--mm-highlight-soft); color: var(--mm-text); border: 0; font-weight: 800; }   
+    .hb-day.pair.on { background: var(--mm-pair); color: var(--mm-on-pair); }
+    .hb-day.today { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+    .hb-day.future { border-style: solid; border-color: var(--mm-border); }
+    .hb-together { font-size: var(--mm-text-xs); font-weight: 800; margin: 0; }
+    .hb-actions { display: flex; gap: var(--mm-space-6); }
+    .hb-link { min-height: var(--mm-touch); color: var(--mm-accent); font-weight: 800; font-size: var(--mm-text-sm); background: none; border: 0; padding: 0; }
+    .hb-add {
+      display: flex; align-items: center; justify-content: center; gap: var(--mm-space-2); min-height: 64px; width: 100%;
+      border-radius: var(--mm-radius-md); border: 1.5px dashed var(--mm-ctl); background: none; color: var(--mm-accent); font: inherit; font-weight: 800;
+    }
+    .hb-add svg { width: 22px; height: 22px; }
+    .hb-rule, .hb-priv { display: flex; gap: var(--mm-space-3); align-items: flex-start; font-size: var(--mm-text-sm); background: var(--mm-surface-raised); border-radius: var(--mm-radius-sm); padding: var(--mm-space-3) var(--mm-space-4); }
+    .hb-priv { color: var(--mm-text-muted); }
+    .hb-rule svg, .hb-priv svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+    .hb-sug, .hb-chip { min-height: var(--mm-touch); }
+    .hb-who { overflow: hidden; text-overflow: ellipsis; }
+    .hb-ended { margin: 0; padding: var(--mm-space-3) var(--mm-space-4); border-radius: var(--mm-radius-sm); background: var(--mm-surface-raised); font-size: var(--mm-text-sm); display: flex; gap: var(--mm-space-3); justify-content: space-between; align-items: center; }
+    /* O app fica numa coluna de celular até no Mac; a grade larga só entra se a página tiver espaço. */
+    .mm-page { container-type: inline-size; }
+    @container (min-width: 900px) {
+      .hb-list { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; gap: var(--mm-space-6); }
+      .hb-list.muitos { display: block; columns: 3; column-gap: var(--mm-space-6); }        
+      .hb-list.muitos > li { break-inside: avoid; margin-bottom: var(--mm-space-6); }
+      .hb-list.muitos > li:last-child { margin-bottom: 0; }
+      .hb-card { padding: var(--mm-space-5); }
+      .hb-add { min-height: 128px; }
+      .hb-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mm-space-4) var(--mm-space-6); }
+    }
+}

@@ -1,0 +1,605 @@
+rules_version = '2';
+
+// Moodômetro — regras do Firestore
+//
+// O conteúdo chega cifrado pelo aparelho (src/app/core/e2e/e2e.ts) em campos `sealed`. Daqui só dá pra
+// conferir quem, onde, quando e o tamanho; quem abre é o aparelho. `commit` é o compromisso com o
+// conteúdo: não revela nada, e prova numa denúncia que o recado é mesmo aquele.
+//
+// Modelo:
+//   publicKeys/{uid}                    chave pública; qualquer pessoa logada lê
+//   lockedKeys/{uid}                    chave da conta trancada com o código de recuperação; só eu leio
+//   users/{uid}                         perfil (nome, nomes dos humores, hash da foto de perfil), cifrado; só eu leio
+//   users/{uid}/habits/{id}             hábito (emoji, nome, tipo), cifrado; só eu leio. Id ao acaso
+//   users/{uid}/habitWeeks/{AAAA-Wss}   registros da semana num doc só, cifrado; só eu leio
+//   users/{uid}/keys/{outro}            chave que eu confirmei de cada pessoa; só eu leio
+//   users/{uid}/moodPhotos/{id}         qual foto é de qual humor: só o hash, cifrado; só eu leio.
+//                                       `perfil` é a foto de perfil aberta do alpha5: só eu leio, pra cifrar e apagar
+//   users/{uid}/blocks/{outro}          quem eu bloqueei; só eu leio. Vale pros dois lados:
+//                                       com bloqueio não dá pra criar pedido nem conexão
+//   statuses/{uid}                      o que eu compartilhei e com quem; só eu leio
+//   invites/{code}                      convite por link; a chave que abre vai no link, não aqui
+//   reports/{id}                        denúncia, cifrada pra moderação; o app só cria
+//   usernames/{@}                       mapa público @ → uid, só o dono escreve, usado pra achar quem adicionar
+//   requests/{a_b}                      pedido de conexão pelo @; remetente e destinatário leem;
+//                                       o destinatário aceita (vira conexão) ou recusa (apaga)
+//   connections/{a_b}                   relação entre 2 pessoas (id = uids ordenados)
+//   connections/{a_b}/names/{uid}       meu nome, cifrado pra essa pessoa
+//   connections/{a_b}/mood/{uid}        meu humor, cifrado pra essa pessoa. Só existe se eu escolhi mostrar
+//   connections/{a_b}/wants/{uid}       "o que eu quero" (carinho, comida…), os dois leem
+//   connections/{a_b}/intimate/{uid}    parte íntima: só existe pra leitura/escrita se
+//                                       relation == 'namoro' E os dois confirmaram
+//   connections/{a_b}/facts/{uid}       coisinhas do casal (cor favorita, série…): cada um escreve
+//                                       as suas; mesma trava da parte íntima
+//   connections/{a_b}/mural/{postId}    mural do casal: recados curtos; mesma trava da
+//                                       parte íntima (namoro confirmado pelos dois)
+//   connections/{a_b}/friendship/wall/mural/{postId}
+//                                       mural da amizade, cifrado: escreve quem está em amizade confirmada pelos dois;
+//                                       se virar namoro, continua à vista. Os recados do namoro nunca passam pra cá
+//   connections/{a_b}/faces/{uid}       minha foto de perfil, cifrada pra essa pessoa
+//   connections/{a_b}/passing/{id}      foto a caminho, cifrada. O aparelho de quem recebe guarda e apaga daqui;
+//                                       se ninguém abrir o app, o primeiro que abrir depois de 7 dias apaga
+//   connections/{a_b}/asks/{aparelho}   fotos que faltam num aparelho, pra quem tiver mandar de novo
+//   connections/{a_b}/habitAsk/{uid}   minhas duplas de hábito com essa pessoa, cifrado pra ela
+//   connections/{a_b}/habitDays/{uid}_{AAAA-Wss}  7 bits por dupla na semana, cifrado; TTL 35 dias
+//   connections/{a_b}/points/{uid}_{AAAA-Wss}     ranking opcional, cifrado; só vê quem também publicou; TTL 35 dias
+//   connections/{a_b}/bell/{uid}        onde fica o sininho do widget desta pessoa
+//   bells/{endereço}                    o sininho: só a hora da última novidade. O widget lê sem login,
+//                                       então o endereço (128 bits ao acaso) é o segredo
+//
+// Foto não mora no banco. O recado e o humor levam o hash dela dentro do que é cifrado, e a foto fica nos aparelhos.
+//
+// Princípio: o app esconde, mas quem decide é daqui. Rebaixar a relação pra amizade,
+// ou qualquer um retirar a confirmação, fecha a parte íntima na hora.
+//
+// Texto aberto não entra, nem de uma versão antiga do app: ela para de funcionar quando estas regras entram.
+// O que ela deixou aberto continua no banco até o aparelho do dono cifrar. Até lá, dá pra ler e apagar, não pra mudar.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function incoming() { return request.resource.data; }
+    function onlyKeys(allowed) { return incoming().keys().hasOnly(allowed); }
+    function changedKeys() { return incoming().diff(resource.data).affectedKeys(); }
+
+    function sealed(s, max) { return s is string && s.size() <= max && s.matches('^v1[.][A-Za-z0-9_-]{1,12}[.][A-Za-z0-9_-]+$'); }
+    function hash(s) { return s is string && s.matches('^[A-Za-z0-9_-]{43}$'); }
+    function exactly(keys) { return onlyKeys(keys) && incoming().keys().hasAll(keys); }
+    // Data em que o Google apaga o documento sozinho (política de TTL em `expireAt`). Opcional: sem ela, o app apaga.
+    // A data vem do relógio do celular (o servidor não soma prazo): o app põe 12 h de folga, e aqui cabe um dia de
+    // atraso e uma semana de adianto. Só o autor grava, e o autor já pode apagar o que é dele a qualquer hora.
+    function withExpiry(keys, days) {
+      return exactly(keys) || (exactly(keys.concat(['expireAt']))
+        && incoming().expireAt is timestamp
+        && incoming().expireAt >= request.time + duration.value(days - 1, 'd')
+        && incoming().expireAt <= request.time + duration.value(days + 7, 'd'));
+    }
+    // Hora do servidor. Cifrar de novo o mesmo conteúdo mantém a hora antiga: não é novidade.
+    function stamped() {
+      return incoming().updatedAt == request.time
+        || (resource != null && 'updatedAt' in resource.data && incoming().updatedAt == resource.data.updatedAt);
+    }
+    // Hora do humor: a de agora, ou a antiga quando a mesma coisa é cifrada pra mais alguém.
+    function sharedSometime() { return incoming().sharedAt is timestamp && incoming().sharedAt <= request.time; }
+    function validSealed(max) { return exactly(['sealed', 'updatedAt']) && sealed(incoming().sealed, max) && stamped(); }
+
+    // Hábitos (aba Hábitos). Em claro só `sealed`, `v` e a hora do servidor; o resto vai cifrado.
+    function habitSealed(max) {
+      return incoming().v == 1 && sealed(incoming().sealed, max) && incoming().updatedAt == request.time;
+    }
+    function validHabit(max) { return exactly(['sealed', 'v', 'updatedAt']) && habitSealed(max); }
+    // Doc do par por semana, `{uid}_{AAAA-Wss}`: some sozinho em 35 dias (TTL em `expireAt`, obrigatório).
+    function isWeek(w) { return w.matches('^[0-9]{4}-W[0-9]{2}$'); }
+    function weekDocOf(d, uid) { return d.split('_').size() == 2 && d.split('_')[0] == uid && isWeek(d.split('_')[1]); }
+    function validWeekDoc(max) {
+      return withExpiry(['sealed', 'v', 'updatedAt'], 35) && 'expireAt' in incoming() && habitSealed(max);
+    }
+
+    function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function connPath(id) { return /databases/$(database)/documents/connections/$(id); }
+    function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+    function requestPath(id) { return /databases/$(database)/documents/requests/$(id); }
+    function usernamePath(u) { return /databases/$(database)/documents/usernames/$(u); }
+    function isConnectedTo(uid) { return exists(connPath(pairId(me(), uid))); }
+    function blockPath(owner, other) { return /databases/$(database)/documents/users/$(owner)/blocks/$(other); }
+    function notBlocked(other) { return !exists(blockPath(me(), other)) && !exists(blockPath(other, me())); }
+    // A conexão está sendo desfeita neste mesmo batch por um dos dois.
+    function closingConnection(id) { return isMember(get(connPath(id)).data) && !existsAfter(connPath(id)); }
+    // Deixou de ser namoro (agora ou neste mesmo batch): qualquer um dos dois limpa o que é do casal.
+    // Só retirar a confirmação não basta: fecha, mas dá pra reabrir.
+    function closingIntimate(id) {
+      return isMember(get(connPath(id)).data)
+        && (!existsAfter(connPath(id)) || getAfter(connPath(id)).data.relation != 'namoro');
+    }
+    function validUsername(u) { return u is string && u.size() >= 3 && u.size() <= 20 && u.matches('^[a-z0-9._]+$'); }
+    // O @ só pode ser reservado por quem realmente tem aquele login (e-mail sintético do Firebase Auth).
+    function emailMatchesUsername(u) {
+      return request.auth.token.keys().hasAll(['email'])
+        && request.auth.token.email is string
+        && request.auth.token.email == u + '@usuarios.circulo.app';
+    }
+
+    function isMember(c) { return me() in c.members; }
+    function bothConfirmed(c) { return c.confirmedBy.keys().hasAll(c.members); }
+    function intimateOpen(c) { return c.relation == 'namoro' && bothConfirmed(c); }
+
+    function isRelation(r) { return r in ['namoro', 'amizade']; }
+
+    // ---------- chaves ----------
+    match /publicKeys/{uid} {
+      // Sem `list`: só acha a chave quem já sabe de quem é.
+      allow get: if signedIn();
+      allow create, update: if signedIn() && me() == uid
+        && exactly(['key', 'updatedAt']) && hash(incoming().key) && incoming().updatedAt == request.time;
+      allow delete: if signedIn() && me() == uid;
+    }
+    match /lockedKeys/{uid} {
+      allow get, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && exactly(['locked', 'updatedAt']) && incoming().updatedAt == request.time
+        && incoming().locked is string && incoming().locked.size() <= 200 && incoming().locked.matches('^v1[.][A-Za-z0-9_-]+$');
+    }
+
+    // ---------- perfis ----------
+    match /users/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid && validSealed(6000);
+
+      // Fotos de humor: só minhas, e só o hash. Quem vê o meu humor recebe a foto por `passing`.
+      // `perfil` é a foto de perfil aberta do alpha5: agora só eu leio, pra cifrar (em `connections/…/faces`) e apagar.
+      match /moodPhotos/{mood} {
+        allow read: if signedIn() && me() == uid;
+        allow delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          // O nome do documento também é embaralhado: não conta pra qual humor é a foto.
+          && mood.matches('^[A-Za-z0-9_-]{22}$')
+          && validSealed(800);
+      }
+
+      // Hábitos: só meus. Id ao acaso (não sai do nome). Registros: 1 doc por semana, reescrito a cada registro,
+      // pra o banco não contar quantos registros eu faço.
+      match /habits/{hid} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid && hid.matches('^[A-Za-z0-9_-]{22}$') && validHabit(800);
+      }
+      match /habitWeeks/{week} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid && isWeek(week) && validHabit(6000);
+      }
+
+      // A chave que eu já confirmei de cada pessoa. Se a publicada mudar, o app avisa antes de usar a nova.
+      match /keys/{other} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid && other != uid && validSealed(1600);
+      }
+
+      // Bloqueios: a outra pessoa não lê, então não descobre que foi bloqueada.
+      match /blocks/{other} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          && other != uid
+          && exactly(['sealed', 'createdAt'])
+          && sealed(incoming().sealed, 800)
+          && (incoming().createdAt == request.time || (resource != null && incoming().createdAt == resource.data.createdAt));
+      }
+    }
+
+    // ---------- humor compartilhado ----------
+    match /statuses/{uid} {
+      // Cifrado, só eu leio: o que os outros veem é a cópia em connections/{a_b}/mood.
+      allow get, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && exactly(['sealed', 'sharedAt']) && sealed(incoming().sealed, 12000) && sharedSometime();
+    }
+
+    // ---------- convites ----------
+    match /invites/{code} {
+      // Código longo e aleatório funciona como segredo: `get` sim, `list` só os meus.
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.from == me();
+      allow create: if signedIn()
+        && code.size() >= 16
+        && incoming().from == me()
+        // `sealed`: meu nome e minha chave, pra quem tem o link inteiro. `mine`: o apelido e o link, pra mim.
+        && exactly(['from', 'sealed', 'mine', 'relation', 'createdAt', 'expiresAt', 'usedBy'])
+        && sealed(incoming().sealed, 1600) && sealed(incoming().mine, 1600)
+        && isRelation(incoming().relation)
+        && incoming().createdAt == request.time
+        && incoming().expiresAt is timestamp
+        && incoming().expiresAt <= request.time + duration.value(8, 'd')
+        && incoming().usedBy == null;
+      // Aceitar: só marca usedBy, e só junto (mesmo batch) com a criação da conexão.
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && resource.data.from != me()
+        && request.time < resource.data.expiresAt
+        && changedKeys().hasOnly(['usedBy'])
+        && incoming().usedBy == me()
+        && existsAfter(connPath(pairId(me(), resource.data.from)));
+      allow delete: if signedIn() && resource.data.from == me();
+    }
+
+    // ---------- nomes de usuário (@) ----------
+    match /usernames/{username} {
+      // Qualquer pessoa logada acha pelo @ (só @ → uid; nome e humor continuam privados).
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && validUsername(username)
+        && emailMatchesUsername(username)
+        && onlyKeys(['uid', 'updatedAt'])
+        && incoming().uid == me()
+        && incoming().updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == me()
+        && validUsername(username)
+        && emailMatchesUsername(username)
+        && onlyKeys(['uid', 'updatedAt'])
+        && incoming().uid == me()
+        && incoming().updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // ---------- pedidos de conexão pelo @ ----------
+    match /requests/{id} {
+      allow get: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      // O cliente consulta os recebidos (where to == uid) e os enviados (where from == uid).
+      allow list: if signedIn() && resource.data.from == me();
+      allow list: if signedIn() && resource.data.to == me();
+      allow create: if signedIn()
+        && id == pairId(incoming().from, incoming().to)
+        && onlyKeys(['from', 'to', 'fromName', 'sealed', 'fromUsername', 'toUsername', 'relation', 'createdAt'])
+        && incoming().from == me()
+        && incoming().to != me()
+        // O nome vai cifrado. Aberto, só o @, que já é público.
+        && (!('sealed' in incoming()) || sealed(incoming().sealed, 800))
+        && (!('fromName' in incoming()) || incoming().fromName == '@' + incoming().fromUsername)
+        && validUsername(incoming().fromUsername)
+        && validUsername(incoming().toUsername)
+        && isRelation(incoming().relation)
+        && incoming().createdAt == request.time
+        && !exists(connPath(id))
+        // O pedido pra quem me bloqueou entra e o app dela esconde: recusar aqui contaria do bloqueio.
+        && !exists(blockPath(me(), incoming().to))
+        && get(usernamePath(incoming().fromUsername)).data.uid == me()
+        && get(usernamePath(incoming().toUsername)).data.uid == incoming().to;
+      // Cifrar o nome de um pedido do formato antigo. Fora isso não se edita: pedido pendente só sai apagando
+      // (recusa/cancelamento) ou aceitando no batch.
+      allow update: if signedIn() && resource.data.from == me()
+        && changedKeys().hasOnly(['fromName', 'sealed'])
+        && incoming().get('fromName', '') == '@' + resource.data.fromUsername
+        && (!('sealed' in incoming()) || sealed(incoming().sealed, 800));
+      allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+    }
+
+    // ---------- conexões ----------
+    function validAccept(id, d) {
+      let inv = get(invitePath(d.inviteCode)).data;
+      return inv.usedBy == null
+        && request.time < inv.expiresAt
+        && inv.from != me()
+        && id == pairId(me(), inv.from)
+        && d.members.size() == 2 && d.members.hasAll([me(), inv.from])
+        && d.relation == inv.relation
+        // Quem convidou já escolheu a relação; quem aceita confirma ao aceitar.
+        && d.confirmedBy.keys().hasOnly([me(), inv.from])
+        && d.confirmedBy.keys().hasAll([me(), inv.from])
+        && d.confirmedBy[me()] == true && d.confirmedBy[inv.from] == true
+        && getAfter(invitePath(d.inviteCode)).data.usedBy == me();
+    }
+
+    // Aceitar um pedido pelo @: só o destinatário, mantendo a relação pedida, e o pedido some no batch.
+    function validRequestAccept(id, d) {
+      let req = get(requestPath(id)).data;
+      return req.to == me()
+        && req.from != me()
+        && id == pairId(me(), req.from)
+        && d.relation == req.relation
+        && d.members.size() == 2 && d.members.hasAll([me(), req.from])
+        && d.confirmedBy.keys().hasOnly([me(), req.from])
+        && d.confirmedBy.keys().hasAll([me(), req.from])
+        && d.confirmedBy[me()] == true && d.confirmedBy[req.from] == true
+        && !existsAfter(requestPath(id));
+    }
+
+    match /connections/{id} {
+      allow read: if signedIn() && isMember(resource.data);
+
+      allow create: if signedIn()
+        && onlyKeys(['members', 'relation', 'confirmedBy', 'inviteCode', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().members.size() == 2
+        && notBlocked(incoming().members[0] == me() ? incoming().members[1] : incoming().members[0])
+        && (
+          ('inviteCode' in incoming() && validAccept(id, incoming()))
+          || validRequestAccept(id, incoming())
+        );
+
+      allow update: if signedIn() && isMember(resource.data)
+        && incoming().updatedAt == request.time
+        && (
+          // Foguinho: pausar (até 7 dias) ou retomar. Só as datas, nunca conteúdo nem quem pausou.
+          (changedKeys().hasOnly(['streakPause', 'updatedAt']) && validStreakPause(incoming().streakPause))
+          || (changedKeys().hasOnly(['relation', 'confirmedBy', 'updatedAt']) && validRelationChange())
+        );
+
+      // Propor ou confirmar a relação (o update de cima chama).
+      function validRelationChange() {
+        return (
+          // Propor outra relação: zera as confirmações e fica só a minha.
+          (isRelation(incoming().relation)
+            && incoming().relation != resource.data.relation
+            && incoming().confirmedBy.keys().hasOnly([me()])
+            && incoming().confirmedBy.keys().hasAll([me()])
+            && incoming().confirmedBy[me()] == true)
+          ||
+          // Confirmar (ou retirar) a MINHA confirmação da relação atual.
+          (incoming().relation == resource.data.relation
+            && incoming().confirmedBy.diff(resource.data.confirmedBy).affectedKeys().hasOnly([me()])
+            && (!(me() in incoming().confirmedBy) || incoming().confirmedBy[me()] == true))
+        );
+      }
+
+      // Só as datas: quem pausou não fica gravado (o `by` das pausas antigas some na próxima pausa ou retomada).
+      function validStreakPause(p) {
+        return p is map
+          && p.keys().hasOnly(['from', 'until']) && p.keys().hasAll(['from', 'until'])
+          && p.from is timestamp && p.until is timestamp
+          && (
+            // Pausar: começa agora e acaba em até 7 dias (1 h de folga pro relógio do aparelho).
+            (p.from == request.time && p.until > request.time
+              && p.until <= request.time + duration.value(169, 'h'))
+            ||
+            // Retomar: a pausa acaba agora.
+            (p.until == request.time && p.from <= request.time)
+          );
+      }
+
+      // Qualquer um dos dois pode encerrar a conexão.
+      allow delete: if signedIn() && isMember(resource.data);
+
+      // Meu nome pra essa pessoa.
+      match /names/{uid} {
+        allow read: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid && isMember(get(connPath(id)).data) && validSealed(800);
+        allow delete: if signedIn() && (me() == uid || closingConnection(id));
+      }
+
+      // Meu humor pra essa pessoa. Se eu não escolhi mostrar, o documento não existe: igual a nunca ter compartilhado.
+      match /mood/{uid} {
+        allow read: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid && isMember(get(connPath(id)).data)
+          && exactly(['sealed', 'commit', 'sharedAt'])
+          && sealed(incoming().sealed, 12000) && hash(incoming().commit) && sharedSometime();
+        allow delete: if signedIn() && (me() == uid || closingConnection(id));
+      }
+
+      match /wants/{uid} {
+        allow read: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid
+          && isMember(get(connPath(id)).data)
+          && validSealed(800);
+        // Quem desfaz a conexão limpa as barrinhas dos dois (só no mesmo batch).
+        allow delete: if signedIn() && (me() == uid || closingConnection(id));
+      }
+
+      match /intimate/{uid} {
+        // O que é meu eu sempre leio e cifro de novo, mesmo com a seção fechada: senão ficaria aberto no banco.
+        allow read: if signedIn() && (me() == uid || (
+          isMember(get(connPath(id)).data)
+          && intimateOpen(get(connPath(id)).data)));
+        allow update: if signedIn() && me() == uid && isMember(get(connPath(id)).data)
+          && validSealed(800) && incoming().updatedAt == resource.data.updatedAt;
+        allow create, update: if signedIn() && me() == uid
+          && isMember(get(connPath(id)).data)
+          && intimateOpen(get(connPath(id)).data)
+          && validSealed(800);
+        // Apagar o próprio dado íntimo é sempre permitido, mesmo com a seção fechada.
+        // Quem fecha a parte íntima, ou desfaz a conexão, limpa o dos dois.
+        allow delete: if signedIn() && (me() == uid || closingIntimate(id));
+      }
+
+      // Coisinhas do casal: cada um escreve as suas, os dois leem enquanto o namoro está confirmado.
+      match /facts/{uid} {
+        allow read: if signedIn() && (me() == uid || (
+          isMember(get(connPath(id)).data)
+          && intimateOpen(get(connPath(id)).data)));
+        allow update: if signedIn() && me() == uid && isMember(get(connPath(id)).data)
+          && validSealed(6000) && incoming().updatedAt == resource.data.updatedAt;
+        allow create, update: if signedIn() && me() == uid
+          && isMember(get(connPath(id)).data)
+          && intimateOpen(get(connPath(id)).data)
+          && validSealed(6000);
+        allow delete: if signedIn() && (me() == uid || closingIntimate(id));
+      }
+
+      // Minha foto de perfil, cifrada pra essa pessoa. O compromisso é o que a denúncia confere.
+      match /faces/{uid} {
+        allow read: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid && isMember(get(connPath(id)).data)
+          && exactly(['sealed', 'commit', 'updatedAt'])
+          && sealed(incoming().sealed, 50000) && hash(incoming().commit) && stamped();
+        allow delete: if signedIn() && (me() == uid || closingConnection(id));
+      }
+
+      // Hábitos em dupla. Só entre quem já é conexão; tudo cifrado com a chave do par.
+      // habitAsk/{uid}: minhas duplas com essa pessoa (pedido, aceite, pausa só com datas).
+      match /habitAsk/{uid} {
+        allow get: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid && isMember(get(connPath(id)).data) && validHabit(3000);
+        allow delete: if signedIn() && (me() == uid || closingConnection(id));
+      }
+      // Sem o plano pago o banco não apaga sozinho (TTL): quem apaga é o app de um dos dois. Passado o `expireAt`,
+      // qualquer membro tira o doc da semana, inclusive o do outro: é assim que some mesmo se o autor não abrir mais o app.
+      function expiredWeekDoc() {
+        return isMember(get(connPath(id)).data) && 'expireAt' in resource.data && resource.data.expireAt < request.time;
+      }
+      // habitDays/{uid}_{AAAA-Wss}: 7 bits por dupla na semana, sem quanto nem hora. Lido ao abrir com `get`;
+      // `list` só pra achar os vencidos (a busca precisa ter `expireAt < agora`).
+      match /habitDays/{d} {
+        allow get: if signedIn() && isMember(get(connPath(id)).data);
+        allow list: if signedIn() && expiredWeekDoc();
+        allow create, update: if signedIn() && weekDocOf(d, me()) && isMember(get(connPath(id)).data) && validWeekDoc(800);
+        allow delete: if signedIn() && (weekDocOf(d, me()) || closingConnection(id) || expiredWeekDoc());
+      }
+      // points/{uid}_{AAAA-Wss}: ranking opcional. Só lê os pontos do outro quem publicou os seus nesta semana
+      // (aceite dos dois); reescrever só depois de 20 h (1 vez por dia).
+      match /points/{d} {
+        allow get: if signedIn() && isMember(get(connPath(id)).data)
+          && (weekDocOf(d, me())
+            || exists(/databases/$(database)/documents/connections/$(id)/points/$(me() + '_' + d.split('_')[1])));
+        allow create: if signedIn() && weekDocOf(d, me()) && isMember(get(connPath(id)).data) && validWeekDoc(400);
+        allow update: if signedIn() && weekDocOf(d, me()) && isMember(get(connPath(id)).data) && validWeekDoc(400)
+          && request.time > resource.data.updatedAt + duration.value(20, 'h');
+        // Sem `list`: listar os vencidos mostraria os pontos do outro numa semana em que eu não publiquei.
+        allow delete: if signedIn() && (weekDocOf(d, me()) || closingConnection(id) || expiredWeekDoc());
+      }
+
+      // Murais. Recado não se edita: posta ou apaga. A única mudança permitida é a reação, e só
+      // quem recebeu o recado põe ou tira. O autor pode cifrar de novo o que é dele.
+      function connection() { return get(connPath(id)).data; }
+      // O mural do casal pede namoro confirmado; o da amizade, qualquer relação confirmada pelos dois.
+      function coupleWall() { return isMember(connection()) && intimateOpen(connection()); }
+      function friendWall() { return isMember(connection()) && bothConfirmed(connection()); }
+      function validNote() {
+        return withExpiry(['author', 'sealed', 'commit', 'createdAt'], 30)
+          && incoming().author == me()
+          && sealed(incoming().sealed, 50000) && hash(incoming().commit)
+          && incoming().createdAt == request.time;
+      }
+      // Reação: só a outra pessoa e só o campo reaction.
+      function validReaction() {
+        return resource.data.author != me()
+          && incoming().diff(resource.data).affectedKeys().hasOnly(['reaction'])
+          && (!('reaction' in incoming()) || sealed(incoming().reaction, 300));
+      }
+      // Cifrar um recado meu (do formato antigo, ou porque a chave da outra pessoa mudou). Autor e hora não mudam.
+      function resealNote() {
+        return resource.data.author == me()
+          && onlyKeys(['author', 'sealed', 'commit', 'createdAt', 'reaction', 'expireAt'])
+          && incoming().diff(resource.data).affectedKeys().hasOnly(['text', 'photo', 'emoji', 'drawing', 'sealed', 'commit'])
+          && sealed(incoming().sealed, 50000) && hash(incoming().commit);
+      }
+      // Desenho do formato antigo, ou recado cifrado, com mais de 30 dias: qualquer um dos dois tira. É como o desenho
+      // vencido sai mesmo se o autor não abrir mais o app. O banco não sabe qual recado é desenho, então quem escolhe é o app.
+      function expiredNote(open) {
+        return ('sealed' in resource.data || 'drawing' in resource.data)
+          && resource.data.createdAt < request.time - duration.value(30, 'd')
+          && open;
+      }
+
+      // Mural do casal. O autor sempre lê os próprios recados (com where author == uid) e sempre
+      // pode apagar, mesmo depois que o mural fecha. Quem fecha a parte íntima, ou desfaz a conexão, limpa o mural inteiro.
+      match /mural/{postId} {
+        allow read: if signedIn() && (resource.data.author == me() || coupleWall());
+        allow create: if signedIn() && coupleWall() && validNote();
+        allow update: if signedIn() && ((coupleWall() && validReaction()) || resealNote());
+        allow delete: if signedIn() && (resource.data.author == me() || closingIntimate(id) || expiredNote(coupleWall()));
+      }
+
+      // Mural da amizade, numa coleção à parte: o que foi escrito no namoro nunca aparece aqui.
+      // Só recebe recado enquanto a relação é amizade. Se virar namoro, o que já estava continua à vista.
+      // A coleção também se chama `mural` pra excluir a conta achar estes recados na mesma busca.
+      match /friendship/wall/mural/{postId} {
+        allow read: if signedIn() && (resource.data.author == me() || friendWall());
+        allow create: if signedIn() && friendWall() && connection().relation == 'amizade' && validNote();
+        allow update: if signedIn() && ((friendWall() && validReaction()) || resealNote());
+        allow delete: if signedIn() && (resource.data.author == me() || expiredNote(friendWall()));
+      }
+
+      // Foto a caminho. Quem recebe apaga assim que guarda no aparelho, e qualquer um dos dois apaga a que venceu.
+      // O prazo quem confere é o app: daqui, barrar a leitura de uma vencida derrubaria a lista inteira.
+      // `isMember` vem antes: apagar o que o outro aparelho já apagou não pode derrubar o batch.
+      match /passing/{photo} {
+        allow read: if signedIn() && (isMember(get(connPath(id)).data) || resource.data.author == me());
+        allow create, update: if signedIn() && isMember(get(connPath(id)).data)
+          && photo.matches('^[A-Za-z0-9_-]{22}$')
+          && (resource == null || resource.data.author == me())
+          && withExpiry(['author', 'sealed', 'createdAt'], 7) && incoming().author == me()
+          && sealed(incoming().sealed, 50000) && incoming().createdAt == request.time;
+        allow delete: if signedIn() && (isMember(get(connPath(id)).data) || resource.data.author == me());
+      }
+      match /asks/{device} {
+        allow read: if signedIn() && (isMember(get(connPath(id)).data) || resource.data.author == me());
+        allow create, update: if signedIn() && isMember(get(connPath(id)).data)
+          && device.matches('^[A-Za-z0-9_-]{22}$')
+          && (resource == null || resource.data.author == me())
+          && exactly(['author', 'sealed', 'updatedAt']) && incoming().author == me()
+          && sealed(incoming().sealed, 6000) && incoming().updatedAt == request.time;
+        allow delete: if signedIn() && (isMember(get(connPath(id)).data) || resource.data.author == me());
+      }
+
+      // Endereço do sininho de cada um. O dono cria, com o namoro confirmado; a outra pessoa lê, pra poder tocar.
+      match /bell/{uid} {
+        // Ler e apagar valem pros dois, mesmo com o namoro desfeito: é assim que quem encerra limpa tudo.
+        allow read, delete: if signedIn() && isMember(get(connPath(id)).data);
+        allow create, update: if signedIn() && me() == uid
+          && isMember(get(connPath(id)).data)
+          && intimateOpen(get(connPath(id)).data)
+          && onlyKeys(['address'])
+          && bellAddress(incoming().address);
+      }
+    }
+
+    // ---------- sininho do widget ----------
+    // O widget não tem login: quem sabe o endereço lê a hora, e mais nada. Ninguém consegue listar.
+    // Só a hora do servidor entra, então não dá pra guardar conteúdo nem id aqui.
+    function bellAddress(a) { return a is string && a.matches('^[0-9a-f]{32}$'); }
+    match /bells/{address} {
+      allow get: if bellAddress(address);
+      allow create, update: if signedIn()
+        && bellAddress(address)
+        && onlyKeys(['at'])
+        && incoming().at == request.time;
+      allow delete: if signedIn() && bellAddress(address);
+    }
+
+    // Achar todos os MEUS recados, até de conexões já desfeitas, pra excluir a conta por inteiro.
+    match /{path=**}/mural/{postId} {
+      allow list: if signedIn() && resource.data.author == me();
+    }
+    match /{path=**}/passing/{photo} {
+      allow list: if signedIn() && resource.data.author == me();
+    }
+    match /{path=**}/asks/{device} {
+      allow list: if signedIn() && resource.data.author == me();
+    }
+
+    // ---------- denúncias ----------
+    // O compromisso tem que ser o do original. Recado do formato antigo não tem: a denúncia entra sem ele,
+    // e a moderação vê "não conferido".
+    function validReportedPost(d) {
+      let id = pairId(me(), d.against);
+      let couple = /databases/$(database)/documents/connections/$(id)/mural/$(d.postId);
+      let friends = /databases/$(database)/documents/connections/$(id)/friendship/wall/mural/$(d.postId);
+      let post = get(exists(couple) ? couple : friends).data;
+      return isConnectedTo(d.against) && post.author == d.against && d.get('commit', '') == post.get('commit', '');
+    }
+    function validReportedMood(d) {
+      return isConnectedTo(d.against)
+        && get(/databases/$(database)/documents/connections/$(pairId(me(), d.against))/mood/$(d.against)).data.commit == d.commit;
+    }
+    // Foto de perfil denunciada: o compromisso é o da foto cifrada que essa pessoa me mandou e que está no banco agora.
+    function validReportedFace(d) {
+      return isConnectedTo(d.against) && hash(d.faceCommit)
+        && get(/databases/$(database)/documents/connections/$(pairId(me(), d.against))/faces/$(d.against)).data.commit == d.faceCommit;
+    }
+    match /reports/{id} {
+      allow create: if signedIn()
+        && onlyKeys(['from', 'against', 'sealed', 'postId', 'commit', 'faceCommit', 'createdAt'])
+        && incoming().from == me()
+        && incoming().against is string && incoming().against != me()
+        && incoming().sealed is string && incoming().sealed.size() <= 120000 && incoming().sealed.matches('^[A-Za-z0-9_-]+$')
+        && incoming().createdAt == request.time
+        // Só denuncia quem tem (ou recebeu pedido de) contato, pra não virar spam.
+        && (isConnectedTo(incoming().against) || exists(requestPath(pairId(me(), incoming().against))))
+        && ('postId' in incoming()
+          ? incoming().postId is string && validReportedPost(incoming())
+          : !('commit' in incoming()) || validReportedMood(incoming()))
+        && (!('faceCommit' in incoming()) || validReportedFace(incoming()));
+    }
+  }
+}

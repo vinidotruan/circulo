@@ -1,0 +1,12 @@
+// Paleta do Círculo: 2 temas, claro e escuro. Provisório: repete lavanda e mocha até chegar a paleta do Design.
+@use './tokens' as t;
+
+@mixin circulo-claro {
+  @include t.mm-lavanda;
+  @include t.mm-habitos-lavanda;
+}
+
+@mixin circulo-escuro {
+  @include t.mm-mocha;
+  @include t.mm-habitos-mocha;
+}

@@ -1,0 +1,223 @@
+// Círculo design tokens
+// Temas claros: Algodão, Brisa e Lavanda (pastéis próprios). Tema escuro: Mocha (Catppuccin).
+// Componentes só usam --mm-*; trocar de tema = trocar o data-theme.
+// As cores cruas --ctp-* só existem no Mocha.
+
+// ---------- Humores em pastel (iguais nos três temas claros) ----------
+@mixin mm-moods-pastel {
+  --mm-mood-alegre: #ffe8a3;
+  --mm-mood-choroso: #cfe3ff;
+  --mm-mood-cansado: #e3e1ea;
+  --mm-mood-carente: #ffd5e8;
+  --mm-mood-irritado: #ffcdc7;
+  --mm-mood-animado: #cdf0d0;
+  // O pastel já é o fundo do card selecionado e do avatar, sem misturar com a base
+  --mm-mood-mix: 100%;
+  --mm-on-mood: var(--mm-text);
+}
+
+// ---------- O que é igual nos três temas claros ----------
+@mixin mm-light-base {
+  color-scheme: light;
+  --mm-surface: #ffffff;
+  --mm-focus: var(--mm-accent);
+  --mm-danger: #b3261e;
+  // Botão primário e chip selecionado são pastel com texto escuro. O que precisa aparecer
+  // como traço ou indicador (barrinha, rádio, foco) usa a versão forte.
+  --mm-primary-strong: var(--mm-accent);
+  // Cards se separam do fundo por sombra, não por borda
+  --mm-card-border: transparent;
+  --mm-thumb: #ffffff;
+  --mm-shadow-sm: 0 1px 2px color-mix(in srgb, var(--mm-text) 6%, transparent);
+  --mm-shadow-md: 0 8px 24px color-mix(in srgb, var(--mm-text) 8%, transparent);
+  --mm-shadow-up: 0 -6px 20px color-mix(in srgb, var(--mm-text) 6%, transparent);
+  // A mesma sombra de cima, desenhada como degradê de 26px (de baixo pra cima). É pra quem tem nome
+  // próprio na transição de tela (a barra de abas): no iPhone, sombra pra fora da caixa corta a imagem.
+  --mm-shadow-up-fade: linear-gradient(to top,
+    color-mix(in srgb, var(--mm-text) 4.4%, transparent), color-mix(in srgb, var(--mm-text) 3%, transparent) 6px,
+    color-mix(in srgb, var(--mm-text) 1.9%, transparent) 11px, color-mix(in srgb, var(--mm-text) 1%, transparent) 16px,
+    color-mix(in srgb, var(--mm-text) 0.4%, transparent) 21px, transparent 26px);
+  --mm-skeleton-shine: color-mix(in srgb, var(--mm-surface) 70%, transparent);
+  // Anel do puxar para recarregar. Cada tema redefine: o :root sempre aplica o Lavanda.
+  --mm-pull-ring-color: var(--mm-primary);
+  @include mm-moods-pastel;
+}
+
+// A · Algodão: creme quente com pêssego
+@mixin mm-algodao {
+  --mm-bg: #fff8f2;
+  --mm-surface-raised: #fcede3;
+  --mm-border: #f0ddd0;
+  --mm-border-strong: #e2c9ba;
+  --mm-text: #4a4356;
+  --mm-text-muted: #6c6378;
+  --mm-primary: #ffd3c2;
+  --mm-on-primary: #6b2f1b;
+  --mm-accent: #a54a28;
+  --mm-highlight-soft: #fee0d2; // caixa "o mais forte": entre o fundo e a cor cheia, texto em --mm-text
+  @include mm-light-base;
+}
+
+// B · Brisa: menta e água
+@mixin mm-brisa {
+  --mm-bg: #f3faf8;
+  --mm-surface-raised: #e2f3ef;
+  --mm-border: #cfe6e0;
+  --mm-border-strong: #b5d6ce;
+  --mm-text: #34474d;
+  --mm-text-muted: #5b7078;
+  --mm-primary: #bfe6dc;
+  --mm-on-primary: #14493f;
+  --mm-accent: #1f7566;
+  --mm-highlight-soft: #d0ece5;
+  @include mm-light-base;
+}
+
+// C · Lavanda: lilás suave (tema claro padrão)
+@mixin mm-lavanda {
+  --mm-bg: #f8f5ff;
+  --mm-surface-raised: #eee8fb;
+  --mm-border: #dfd6f3;
+  --mm-border-strong: #c9bce8;
+  --mm-text: #443f5c;
+  --mm-text-muted: #686280;
+  --mm-primary: #dccdfb;
+  --mm-on-primary: #40297a;
+  --mm-accent: #6b46c1;
+  --mm-highlight-soft: #e5d9fd;
+  @include mm-light-base;
+  // O lilás claro some no fundo claro: no Lavanda o anel usa o roxo escuro.
+  --mm-pull-ring-color: var(--mm-on-primary);
+}
+
+// ---------- Mocha (escuro) ----------
+@mixin ctp-mocha {
+  --ctp-rosewater: #f5e0dc; --ctp-flamingo: #f2cdcd; --ctp-pink: #f5c2e7; --ctp-mauve: #cba6f7;
+  --ctp-red: #f38ba8; --ctp-maroon: #eba0ac; --ctp-peach: #fab387; --ctp-yellow: #f9e2af;
+  --ctp-green: #a6e3a1; --ctp-teal: #94e2d5; --ctp-sky: #89dceb; --ctp-sapphire: #74c7ec;
+  --ctp-blue: #89b4fa; --ctp-lavender: #b4befe;
+  --ctp-text: #cdd6f4; --ctp-subtext1: #bac2de; --ctp-subtext0: #a6adc8;
+  --ctp-overlay2: #9399b2; --ctp-overlay1: #7f849c; --ctp-overlay0: #6c7086;
+  --ctp-surface2: #585b70; --ctp-surface1: #45475a; --ctp-surface0: #313244;
+  --ctp-base: #1e1e2e; --ctp-mantle: #181825; --ctp-crust: #11111b;
+}
+
+@mixin mm-mocha {
+  @include ctp-mocha;
+  color-scheme: dark;
+  --mm-bg: var(--ctp-base);
+  --mm-surface: var(--ctp-mantle);
+  --mm-surface-raised: var(--ctp-surface0);
+  --mm-border: var(--ctp-surface0);
+  --mm-border-strong: var(--ctp-surface2);
+  --mm-text: var(--ctp-text);
+  --mm-text-muted: var(--ctp-subtext0);
+  --mm-primary: var(--ctp-mauve);
+  --mm-on-primary: var(--ctp-crust);
+  --mm-primary-strong: var(--ctp-mauve);
+  --mm-pull-ring-color: var(--mm-primary);
+  --mm-accent: var(--ctp-peach);
+  --mm-highlight-soft: #5c4a92;
+  --mm-focus: var(--ctp-lavender);
+  --mm-danger: var(--ctp-red);
+
+  // No escuro a sombra não aparece: os cards voltam a ter borda
+  --mm-card-border: var(--ctp-surface0);
+  --mm-thumb: var(--ctp-text);
+  --mm-shadow-sm: none;
+  --mm-shadow-md: none;
+  --mm-shadow-up: none;
+  --mm-shadow-up-fade: none;
+  --mm-skeleton-shine: color-mix(in srgb, var(--mm-text) 8%, transparent);
+
+  // Os pastéis do Mocha já funcionam como fundo, com texto escuro por cima
+  --mm-mood-alegre: var(--ctp-yellow);
+  --mm-mood-choroso: var(--ctp-blue);
+  --mm-mood-cansado: var(--ctp-overlay2);
+  --mm-mood-carente: var(--ctp-pink);
+  --mm-mood-irritado: var(--ctp-red);
+  --mm-mood-animado: var(--ctp-green);
+  --mm-mood-mix: 100%;
+  --mm-on-mood: var(--ctp-crust);
+}
+
+// ---------- Escalas (iguais em todos os temas) ----------
+@mixin mm-scales {
+  --mm-font-heading: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --mm-font-body: 'Nunito', system-ui, sans-serif;
+  --mm-weight-heading: 500;
+  --mm-weight-label: 600;
+
+  --mm-text-xs: 0.8125rem;  // 13
+  --mm-text-sm: 0.875rem;   // 14
+  --mm-text-md: 1rem;       // 16
+  --mm-text-lg: 1.375rem;   // 22
+  --mm-text-xl: 1.875rem;   // 30
+
+  --mm-space-1: 4px;
+  --mm-space-2: 8px;
+  --mm-space-3: 12px;
+  --mm-space-4: 16px;
+  --mm-space-5: 20px;
+  --mm-space-6: 24px;
+  --mm-space-8: 32px;
+  --mm-page-pad: var(--mm-space-6);
+  --mm-page-gap: var(--mm-space-6);
+
+  --mm-radius-sm: 14px;
+  --mm-radius-md: 22px;
+  --mm-radius-pill: 999px;
+  --mm-border-width: 1.5px;
+
+  --mm-touch: 44px;
+  --mm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mm-duration: 160ms;
+  // Mola: passa um pouco do ponto e volta. Só para o que a pessoa segura e solta (bolinha da barrinha).
+  --mm-spring: linear(0, 0.38 10%, 0.79 22%, 1.04 36%, 1.09 45%, 1.06 58%, 1.01 72%, 1);
+  // Quanto encolhe ao toque. Peça pequena (botão, chip, carinha) encolhe mais;
+  // peça da largura da tela (cartão, botão inteiro) encolhe menos, senão parece que afunda.
+  --mm-press: 0.96;
+  --mm-press-wide: 0.98;
+  // Esqueleto: o bloco no lugar do que ainda não chegou. O brilho que passa (--mm-skeleton-shine) é do tema.
+  --mm-skeleton: color-mix(in srgb, var(--mm-text) 9%, transparent);
+  // Sombra na borda da tela que desliza por cima da outra (transição de tela).
+  --mm-screen-edge: -12px 0 32px rgba(0, 0, 0, 0.14);
+  // A mesma sombra do outro lado, pra tela que entra vinda da esquerda (aba à esquerda).
+  --mm-screen-edge-left: 12px 0 32px rgba(0, 0, 0, 0.14);
+}
+
+// Aba Hábitos: só o que FALTA no src/lib/styles/_tokens.scss do Círculo.
+// Todo o resto do protótipo já usa os tokens existentes (tabela de equivalência no LEIA.md).
+// Como usar: @include dentro do mixin de cada tema, depois do mm-light-base / mm-mocha.
+
+// --mm-ctl: borda e trilho de CONTROLE (interruptor desligado, borda de campo, dia vazio).
+// WCAG 1.4.11 pede 3:1 contra o fundo; --mm-border (1,2 a 1,7:1) não serve para controle.
+// Contraste medido contra --mm-bg e --mm-surface: todos ≥ 3,5:1.
+// --mm-pair: cor da outra pessoa da dupla (avatar, círculo do Venn, bolinha do dia).
+// --mm-on-pair: texto sobre --mm-pair (≥ 4,5:1).
+
+@mixin mm-habitos-light {
+  --mm-pair: var(--mm-mood-carente);      // #ffd5e8 nos 3 temas claros
+  --mm-on-pair: #8a2a5a;
+}
+
+@mixin mm-habitos-lavanda {
+  @include mm-habitos-light;
+  --mm-ctl: #857ca6;                      // 3,6:1 no bg · 3,9:1 no surface (medido)
+}
+
+@mixin mm-habitos-algodao {
+  @include mm-habitos-light;
+  --mm-ctl: #94807a;                      // 3,55:1 no bg · 3,73:1 no surface (medido; não desenhado em tela)
+}
+
+@mixin mm-habitos-brisa {
+  @include mm-habitos-light;
+  --mm-ctl: #6a8781;                      // 3,68:1 no bg · 3,89:1 no surface (medido; não desenhado em tela)
+}
+
+@mixin mm-habitos-mocha {
+  --mm-ctl: var(--ctp-overlay1);          // #7f849c
+  --mm-pair: var(--ctp-pink);
+  --mm-on-pair: var(--ctp-crust);
+}

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!--
+    Só roda código que veio junto com o app, e só fala com os endereços desta lista: um script de fora não entra, e os dados
+    não saem. Mudou o script abaixo? O tests/seguranca/csp.test.ts mostra o sha256 novo. "wasm-unsafe-eval" é da cifragem (libsodium);
+    localhost, dos emuladores. Quem pode pôr o app num quadro (frame-ancestors) só funciona em cabeçalho: firebase.json.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'wasm-unsafe-eval' 'sha256-YIuYBtKDer53GmzGcGQUf8NJTRiVADa0QUIqOYW4Av8=';
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com;
+    img-src 'self' data: blob: https://*.scdn.co https://*.spotifycdn.com;
+    connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com
+      https://open.spotify.com https://accounts.spotify.com https://api.spotify.com http://localhost:9199 http://localhost:8181;
+    object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Círculo</title>
+  <base href="./">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ff">
+  <script>
+    // Roda antes da primeira pintura: aplica o tema com as mesmas regras do ThemeService
+    // (salvo em mm.theme só quando a pessoa escolhe no Perfil; sem escolha, segue o sistema).
+    (function (d, w) {
+      // No app de iPhone a página ocupa a tela toda; o espaço do relógio vem de env(safe-area-inset-*).
+      if (location.protocol == 'capacitor:') d.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+      var bg = { claro: '#f8f5ff', escuro: '#1e1e2e' }, t;
+      try { t = JSON.parse(localStorage.getItem('mm.theme') || 'null'); } catch (e) { t = null; }
+      if (!(typeof t == 'string' && bg.hasOwnProperty(t))) try { t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'; } catch (e) { t = 'claro'; }
+      d.documentElement.setAttribute('data-theme', t);
+      d.querySelector('meta[name="theme-color"]').content = bg[t];
+      var el = function () { return d.getElementById('mm-splash'); };
+      // Marca a hora do primeiro quadro: o tempo mínimo da abertura conta a partir daqui.
+      w.requestAnimationFrame(function () { if (el()) el().dataset.t = performance.now(); });
+      // Rede de segurança: se o app nunca chegar (bundle não baixou), a abertura some sozinha.
+      setTimeout(function () { if (el()) el().remove(); }, 12000);
+      // As fontes entram quando chegam (media="print" lá embaixo). Aqui, e não num atributo do link, que a política de segurança barra.
+      d.addEventListener('load', function (e) { if (e.target.media == 'print') e.target.media = 'all'; }, true);
+    })(document, window);
+  </script>
+  <link rel="icon" type="image/x-icon" sizes="48x48" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Círculo">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- media="print", trocado pelo script de cima: as fontes não seguram a primeira pintura (a abertura não usa texto). -->
+  <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+  <style>
+    /* Abertura: o medidor de humor. Fica aqui, e não no styles.scss, pra pintar antes do bundle
+       e das fontes. Por isso as cores são repetidas em vez de usar os tokens --mm-*.
+       O estado parado (sem animação) já é o quadro final: ponteiro no "alegre". */
+    #mm-splash {
+      --b: #f8f5ff; --f: #dccdfb; --k: #40297a; --n: var(--k);
+      --m1: #cfe3ff; --m2: #e3e1ea; --m3: #ffcdc7; --m4: #ffe8a3; --m5: #ffd5e8; --m6: #cdf0d0;
+      position: fixed; inset: 0; z-index: 99; display: grid; place-items: center;
+      background: var(--b); transition: opacity .26s cubic-bezier(.23, 1, .32, 1);
+    }
+    [data-theme='escuro'] #mm-splash {
+      --b: #1e1e2e; --f: #cba6f7; --k: #11111b; --n: #cdd6f4;
+      --m1: #89b4fa; --m2: #9399b2; --m3: #f38ba8; --m4: #f9e2af; --m5: #f5c2e7; --m6: #a6e3a1;
+    }
+    /* O rosto fica no centro exato da tela, do tamanho do ícone da abertura nativa do Android. */
+    #mm-splash div { position: relative; width: 128px; height: 128px; transition: transform .26s cubic-bezier(.23, 1, .32, 1); }
+    #mm-splash svg { position: relative; z-index: 1; display: block; overflow: visible; transform: rotate(12.5deg); animation: mm-s-turn 1.1s backwards; }
+    #mm-splash i { position: absolute; left: 45px; top: 45px; width: 38px; height: 38px; transform: rotate(var(--a)); }
+    #mm-splash b {
+      display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--c);
+      font: 400 21px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      opacity: .55; transform: translateY(-102px) rotate(calc(var(--a) * -1));
+      animation: mm-s-pop .42s cubic-bezier(.3, 1.5, .5, 1) var(--d) backwards, mm-s-dim .25s .9s backwards;
+    }
+    #mm-splash .on b {
+      opacity: 1; transform: translateY(-102px) rotate(calc(var(--a) * -1)) scale(1.15);
+      animation: mm-s-on 1.1s backwards;
+    }
+    #mm-splash g, #mm-splash path { transform-box: fill-box; transform-origin: 50% 50%; }
+    #mm-splash g { animation: mm-s-blink 1.1s; }
+    #mm-splash .n { transform-origin: 50% 100%; animation: mm-s-nub .3s .12s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+    /* Saída: a classe entra pelo splash.ts quando a primeira tela já está pintada. */
+    #mm-splash.out { opacity: 0; pointer-events: none; }
+    #mm-splash.out div { transform: scale(1.14); }
+    #mm-splash p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* As bolinhas saem de trás do rosto. */
+    @keyframes mm-s-pop { from { transform: rotate(calc(var(--a) * -1)) scale(.3); } }
+    @keyframes mm-s-dim { from { opacity: 1; } }
+    @keyframes mm-s-on {
+      0%, 9% { transform: rotate(calc(var(--a) * -1)) scale(.3); animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+      46%, 79% { transform: translateY(-102px) rotate(calc(var(--a) * -1)); }
+      89% { transform: translateY(-102px) rotate(calc(var(--a) * -1)) scale(1.32); }
+    }
+    /* O rosto é o botão do medidor: afunda, gira até o "choroso" e volta pra parar no "alegre". */
+    @keyframes mm-s-turn {
+      0% { transform: none; }
+      9% { transform: scale(.9); }
+      20%, 26% { transform: none; }
+      50% { transform: rotate(-62.5deg); }
+      79% { transform: rotate(21deg); }
+      90% { transform: rotate(9deg); }
+    }
+    @keyframes mm-s-nub { from { transform: scale(0); } }
+    @keyframes mm-s-blink { 0%, 80%, 94% { transform: none; } 86% { transform: scaleY(.12); } }
+
+    @media (max-height: 380px) {
+      #mm-splash div { transform: scale(.72); }
+      #mm-splash.out div { transform: scale(.8); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #mm-splash, #mm-splash * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="mm-splash">
+    <div aria-hidden="true">
+      <i style="--a: -62.5deg; --c: var(--m1); --d: 0s"><b>😢</b></i>
+      <i style="--a: -37.5deg; --c: var(--m2); --d: .04s"><b>😴</b></i>
+      <i style="--a: -12.5deg; --c: var(--m3); --d: .08s"><b>😠</b></i>
+      <i class="on" style="--a: 12.5deg; --c: var(--m4)"><b>😊</b></i>
+      <i style="--a: 37.5deg; --c: var(--m5); --d: .16s"><b>🥺</b></i>
+      <i style="--a: 62.5deg; --c: var(--m6); --d: .2s"><b>🤩</b></i>
+      <svg width="128" height="128" viewBox="0 0 128 128">
+        <path class="n" fill="var(--n)" stroke="var(--n)" stroke-width="3" stroke-linejoin="round" d="M64-11l5 8H59z"/>
+        <circle cx="64" cy="64" r="64" fill="var(--f)"/>
+        <g fill="var(--k)"><circle cx="40.8" cy="49.5" r="7.1"/><circle cx="87.2" cy="49.5" r="7.1"/></g>
+        <path fill="none" stroke="var(--k)" stroke-width="7" d="M38.2 78.9a29.9 29.9 0 0 0 51.6 0"/>
+      </svg>
+    </div>
+    <p role="status">Abrindo o Círculo</p>
+  </div>
+  <app-root></app-root>
+</body>
+</html>

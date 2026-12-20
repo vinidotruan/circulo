@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacidade · Círculo</title>
+<meta name="description" content="O que o Círculo guarda, o que fica cifrado e como excluir a conta.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f7fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1628" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Figtree";src:url("fonts/figtree.woff2") format("woff2");font-weight:400 700;font-display:swap}
+
+/* Tokens do app separado (design/app-separado/prototipo.html, modo app) */
+:root{
+  color-scheme:light;
+  --bg:#f4f7fd;--surface:#fff;--raised:#e6edfb;--border:#d6e0f5;--ctl:#6b7ea8;
+  --text:#1e2a44;--muted:#56637f;--primary:#c9d9ff;--on-primary:#142b66;--accent:#2f5bd3;--soft:#dbe6ff;
+  --friend:#ffd5e8;--friend-ink:#8a2a5a;--card-border:transparent;--masc:#3d6be0;--masc-ink:#1e2a44;
+  --shadow-sm:0 1px 2px rgb(30 42 68 / 6%);--shadow-md:0 8px 24px rgb(30 42 68 / 8%);
+  --fh:"Bricolage Grotesque","Figtree",system-ui,sans-serif;--fb:"Figtree",system-ui,sans-serif;
+  --r-sm:14px;--r-md:22px;--pill:999px;--gap:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0f1628;--surface:#141d33;--raised:#1e2a47;--border:#26345a;--ctl:#6b7cab;
+    --text:#e3e9f8;--muted:#9aa8c8;--primary:#8fb0ff;--on-primary:#0b1530;--accent:#8fb0ff;--soft:#2a3d6e;
+    --friend:#f5c2e7;--friend-ink:#11111b;--card-border:#26345a;
+    --shadow-sm:none;--shadow-md:none;
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--fb);font-size:16px;line-height:1.5;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--fh);font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-64px;background:var(--surface);padding:12px 16px;border-radius:var(--r-sm);z-index:2}
+.skip:focus{top:16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* Ícones: um só conjunto de linha, o do app */
+svg.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Mascote do app (CSS, sem imagem) */
+.masc{--s:48px;display:inline-block;position:relative;width:var(--s);height:var(--s);flex:none;border-radius:50%;border:calc(var(--s)*.15) solid var(--masc);background:#fff;animation:bob 3.4s ease-in-out infinite}
+.masc::after{content:"";position:absolute;left:50%;bottom:20%;width:calc(var(--s)*.16);height:calc(var(--s)*.08);transform:translateX(-50%);border:calc(var(--s)*.035) solid var(--masc-ink);border-top:0;border-radius:0 0 99px 99px}
+.masc .e{position:absolute;top:22%;width:calc(var(--s)*.2);height:calc(var(--s)*.25);background:#fff;border:calc(var(--s)*.03) solid var(--masc-ink);border-radius:50%;overflow:hidden;animation:blink 5s infinite}
+.masc .e:first-child{left:16%}.masc .e:last-child{right:16%}
+.masc .e i{position:absolute;width:52%;height:52%;border-radius:50%;background:#1d1a16;left:24%;top:30%;animation:look 6s ease-in-out infinite}
+.masc .e i::after{content:"";position:absolute;width:36%;height:36%;border-radius:50%;background:#fff;top:14%;left:18%}
+.masc.feliz .e{height:calc(var(--s)*.1);top:34%;background:transparent;border-bottom:0;border-radius:99px 99px 0 0;animation:none}
+.masc.feliz .e i{display:none}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes look{0%,35%{transform:none}45%,65%{transform:translate(-30%,8%)}75%,100%{transform:translate(28%,-4%)}}
+@keyframes blink{0%,47%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.08)}}
+@media (prefers-reduced-motion:reduce){.masc,.masc .e,.masc .e i{animation:none}}
+
+/* Topo */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--fh);font-weight:700;font-size:22px;min-height:44px}
+.top nav{display:flex;align-items:center;gap:8px}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-weight:700;font-size:15px;text-decoration:none;color:var(--muted)}
+.lnk:hover{color:var(--text);text-decoration:underline}
+@media (max-width:599px){.top .lnk{display:none}}
+footer .lnk{margin-right:-12px}
+
+/* Botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:var(--pill);font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap;background:var(--primary);color:var(--on-primary);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.btn:active{transform:scale(.98)}
+.btn-sm{min-height:44px;padding:0 16px;font-size:15px}
+.btn svg.ico{width:20px;height:20px}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-top:16px;padding-bottom:32px}
+.hero h1{font-size:40px}
+.hero .lead{font-size:18px;color:var(--muted);margin-top:16px;max-width:30em}
+.cta{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:24px}
+.cta .btn{width:100%}
+.cta small{font-size:14px;color:var(--muted)}
+
+/* Cartão de exemplo (mesmo desenho da lista do app) */
+.demo{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1.5px solid var(--card-border);border-radius:var(--r-md);box-shadow:var(--shadow-md);padding:20px}
+.mrow{display:flex;gap:12px;align-items:flex-end}
+.say{background:var(--surface);border:1.5px solid var(--card-border);box-shadow:var(--shadow-sm);border-radius:18px 18px 18px 6px;padding:12px 16px;font-size:15px}
+.hb{display:flex;flex-direction:column;gap:12px}
+.hb-top{display:flex;align-items:center;gap:12px}
+.hb-emo{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:22px;flex:none}
+.hb-title{flex:1;min-width:0}
+.hb-title b{display:block;font-size:16px}
+.hb-title small{font-size:13px;color:var(--muted)}
+.hb-ok{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;color:var(--accent)}
+.hb-ok svg.ico{width:18px;height:18px;stroke-width:2.4}
+.wk{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:4px;align-items:center}
+.wk .who{font-size:12px;font-weight:700;color:var(--muted)}
+.wk .dl{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.d{height:32px;border-radius:10px;border:1.5px dashed var(--ctl)}
+.d.on{background:var(--soft);border:0}
+.d.pair{background:var(--friend);border:0}
+.d.today{outline:2px solid var(--accent);outline-offset:2px}
+.d.fut{border:1.5px solid var(--border)}
+.legend{font-size:13px;color:var(--muted)}
+
+/* Seções */
+.sec{padding-top:32px;padding-bottom:32px}
+.sec h2{font-size:30px}
+.sec .intro{color:var(--muted);font-size:17px;margin-top:12px;max-width:34em}
+.steps{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.step{display:flex;flex-direction:column;gap:12px}
+.step .ic{width:48px;height:48px;border-radius:50%;background:var(--raised);color:var(--accent);display:grid;place-items:center}
+.step h3{font-size:20px}
+.step p{color:var(--muted);font-size:15px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:center}
+.pts{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.pts li{display:flex;gap:12px;align-items:flex-start}
+.pts svg.ico{color:var(--accent);margin-top:1px}
+.pts b{display:block}
+.pts span{color:var(--muted);font-size:15px}
+.priv{background:var(--raised);border-radius:var(--r-md);padding:24px}
+.priv .head{display:flex;align-items:center;gap:12px}
+.priv .head .ic{width:48px;height:48px;border-radius:50%;background:var(--surface);color:var(--accent);display:grid;place-items:center;flex:none}
+.priv .more{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-top:16px;font-weight:800;color:var(--accent)}
+.priv .more svg.ico{width:18px;height:18px}
+
+/* Fim */
+.end{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding-top:32px;padding-bottom:48px}
+.end h2{font-size:30px}
+.end p{color:var(--muted)}
+.end .btn{width:100%;max-width:360px}
+footer{border-top:1.5px solid var(--border)}
+footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px;font-size:14px;color:var(--muted)}
+
+@media (min-width:900px){
+  .wrap{padding:0 32px}
+  .top{padding-top:24px;padding-bottom:24px}
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:64px;align-items:center;padding-top:48px;padding-bottom:48px}
+  .hero h1{font-size:56px}
+  .hero .lead{font-size:20px}
+  .cta .btn{width:auto}
+  .sec{padding-top:48px;padding-bottom:48px}
+  .sec h2,.end h2{font-size:36px}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  .step.card{padding:24px}
+  .duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px}
+  .priv{padding:32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 64px;align-items:start}
+  .priv .pts{margin-top:0}
+  .end{padding-top:64px;padding-bottom:64px}
+  .end .btn{width:auto}
+}
+
+/* Página de privacidade */
+.priv{max-width:720px;padding-top:24px;padding-bottom:64px}
+.priv h1{font-size:clamp(1.9rem,5vw,2.6rem);margin-bottom:12px}
+.priv h2{font-size:1.25rem;margin:36px 0 10px}
+.priv .lead{font-size:1.125rem;color:var(--text)}
+.priv .nota{margin-top:8px;color:var(--muted);font-size:.875rem}
+.priv p,.priv li{color:var(--muted)}
+.priv ul{margin:0;padding-left:1.2em;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<!-- Ícones (conjunto de linha do app, viewBox 24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7.5a4.5 4.5 0 1 0 4.5 4.5"/><path d="M16 3.6A9 9 0 0 1 20.4 8"/></symbol>
+  <symbol id="i-pessoas" viewBox="0 0 24 24"><path d="M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M2.8 19.5c.3-3 2.8-5 6.2-5s5.9 2 6.2 5"/><path d="M15.8 4.9a3.5 3.5 0 0 1 0 6.2"/><path d="M18 14.9c1.9.8 3 2.5 3.2 4.6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><path d="M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-6A1.5 1.5 0 0 1 6.5 11Z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><path d="M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4.5h6V7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<header class="wrap top">
+  <a class="brand" href="./" aria-label="Círculo, início"><span class="masc" style="--s:36px" aria-hidden="true"><span class="e"><i></i></span><span class="e"><i></i></span></span>Círculo</a>
+  <nav aria-label="Principal">
+    <a class="lnk" href="./privacidade.html">Privacidade</a>
+    <a class="btn btn-sm" href="./app/">Abrir o app</a>
+  </nav>
+</header>
+
+<main id="conteudo" class="wrap priv">
+  <h1>Privacidade no Círculo</h1>
+  <p class="lead">O que você registra é cifrado no seu aparelho antes de sair dele. O servidor guarda só texto embaralhado, que ele não consegue ler.</p>
+  <p class="nota">Rascunho de 20/12/2026, antes do lançamento.</p>
+
+  <h2>O que fica cifrado (o servidor não lê)</h2>
+  <ul>
+    <li>Seu nome de exibição e sua foto de perfil. A foto é cifrada para cada pessoa conectada com você; só elas veem.</li>
+    <li>Seus hábitos: nome, emoji e meta.</li>
+    <li>O que você registra em cada dia.</li>
+    <li>Os pedidos de dupla e o "feito hoje" que a sua dupla vê. A dupla vê se você fez o hábito no dia, não quanto.</li>
+  </ul>
+
+  <h2>O que o servidor vê, porque precisa para funcionar</h2>
+  <ul>
+    <li>Seu nome de usuário, para outra pessoa conseguir te achar e te adicionar.</li>
+    <li>Com quem você está conectado, os pedidos de conexão (nome de usuário de quem pediu e de quem recebeu) e o tipo da conexão.</li>
+    <li>Quando algo mudou (datas), e a sua chave pública, que serve para os outros cifrarem coisas só para você.</li>
+  </ul>
+
+  <h2>Sem e-mail, sem telefone</h2>
+  <p>A conta é só nome de usuário e senha. O Círculo não tem anúncio nem rastreador.</p>
+
+  <h2>Código de recuperação</h2>
+  <p>A chave que abre os seus dados fica trancada com um código que só você tem. Para entrar em outro aparelho, você precisa dele. Sem o código, ninguém consegue recuperar o que você registrou, nem a gente.</p>
+
+  <h2>Quanto tempo os dados ficam</h2>
+  <ul>
+    <li>Os dias que a dupla vê somem sozinhos depois de umas 5 semanas.</li>
+    <li>O resto fica até você apagar ou excluir a conta.</li>
+  </ul>
+
+  <h2>Excluir a conta</h2>
+  <p>Em Perfil, toque em "Excluir conta". O app apaga o seu login e os seus dados, incluindo o que estava na dupla. Quem fazia dupla com você fica com o próprio hábito, agora sozinho.</p>
+
+  <h2>Onde os dados ficam</h2>
+  <p>O banco vai ficar no Firebase, um serviço do Google. Mesmo lá, o que está na lista "cifrado" continua ilegível.</p>
+
+  <h2>Contato</h2>
+  <p>O canal para pedidos sobre seus dados será definido antes do lançamento.</p>
+
+  <p><a class="more" href="./">Voltar para o início</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Círculo</span>
+    <a class="lnk" href="./privacidade.html">Privacidade</a>
+  </div>
+</footer>
+</body>
+</html>
