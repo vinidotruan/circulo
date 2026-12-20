@@ -67,3 +67,6 @@ ui-debug.log
 keystore.properties
 google-services.json
 *service-account*.json
+
+# Config web dos projetos Firebase de verdade (gerada por firebase apps:sdkconfig)
+/src/environments/firebase.*.local.ts

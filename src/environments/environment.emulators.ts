@@ -21,6 +21,7 @@ export const environment: AppConfig = {
   mode: 'firebase',
   firebase: { apiKey: 'demo', authDomain: 'localhost', projectId: 'demo-circulo', appId: 'demo' },
   useEmulators: true,
+  emulatorHost: 'localhost',
   drawing: false,
   spotifyClientId: '',
   testLabel: 'Emulador',

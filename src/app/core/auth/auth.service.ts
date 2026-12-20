@@ -1,6 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { isFirebaseMode } from '../config';
-import { DemoAuthBackend } from './demo-auth';
+import { DemoAuthBackend } from '../ambiente-local';
 import { FirebaseAuthBackend } from './firebase-auth';
 import { AuthBackend, AuthError, AuthUser } from './auth.types';
 

@@ -3,7 +3,7 @@ import { FeedItem, Mood, MOODS, MoodDef, moodDef, Relation, spotifyTrackId } fro
 import { AuthService } from './auth/auth.service';
 import type { AuthUser } from './auth/auth.types';
 import { FirestoreBackend } from './backend/firestore-backend';
-import { LocalBackend } from './backend/local-backend';
+import { LocalBackend } from './ambiente-local';
 import { Backend, FACTS, FEED_MAX_AGE_MS, MyDay, Person, PersonChanges, relativeTime, ReportInput, SavedChange, WANTS } from './backend/types';
 import { isFirebaseMode } from './config';
 import type { Identity } from './e2e/e2e';

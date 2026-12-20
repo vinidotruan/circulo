@@ -29,7 +29,7 @@ export function firebaseAuth(): Promise<Auth> {
     });
     void instance.authStateReady().finally(release);
     instance.languageCode = 'pt-BR';
-    if (APP_CONFIG.useEmulators) sdk.connectAuthEmulator(instance, 'http://localhost:9199', { disableWarnings: true });
+    if (APP_CONFIG.useEmulators) sdk.connectAuthEmulator(instance, `http://${APP_CONFIG.emulatorHost}:9199`, { disableWarnings: true });
     return instance;
   });
   return auth;
@@ -93,7 +93,7 @@ function openFirestore(): Promise<Firestore> {
     const instance = sdk.initializeFirestore(a, {
       localCache: sdk.persistentLocalCache({ tabManager: sdk.persistentMultipleTabManager() }),
     });
-    if (APP_CONFIG.useEmulators) sdk.connectFirestoreEmulator(instance, 'localhost', 8181);
+    if (APP_CONFIG.useEmulators) sdk.connectFirestoreEmulator(instance, APP_CONFIG.emulatorHost!, 8181);
     return instance;
   });
   return db;

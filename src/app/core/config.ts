@@ -24,6 +24,7 @@
  * (npm run emulators). Bom pra desenvolver sem mexer em dado real.
  */
 import { environment } from '../../environments/environment';
+import { EMULATOR_PROJECT, testCodeFor } from './ambiente-local';
 
 /** Página pública que explica o que o app guarda e quem consegue ver. */
 /** A landing fica na raiz e o app em ./app/ (Shared/circulo/design/landing): a privacidade é a página da landing. */
@@ -40,6 +41,8 @@ export interface AppConfig {
   mode: 'demo' | 'firebase';
   firebase: FirebaseWebConfig | null;
   useEmulators: boolean;
+  /** Onde estão os emuladores (só no ambiente do emulador). Fora dele, o pacote nem tem esse endereço. */
+  emulatorHost?: string;
   /** Chave pública da moderação: só quem tem a privada abre uma denúncia (scripts/moderacao.mts). Sem ela não dá pra denunciar. */
   moderationKey?: string;
   /**
@@ -76,31 +79,41 @@ export interface DemoAccount {
   hint: string;
 }
 
+/** Projetos do Círculo de verdade (plano Spark, publicação aprovada pelo Ruan em 20/12). */
+export const REAL_PROJECTS: readonly string[] = ['circulo-habitos-stg', 'circulo-habitos-prod'];
+/** Campos aceitos num ambiente de verdade. Qualquer outro (contas demo, código fixo, emulador) derruba a trava. */
+const REAL_KEYS = ['mode', 'firebase', 'useEmulators', 'drawing', 'spotifyClientId', 'siteUrl', 'testLabel', 'moderationKey'];
+
 /**
- * Trava (Segurança, 20/12): enquanto o Ruan não der ok para um projeto de verdade, o Círculo só abre no emulador
- * ("demo-" + useEmulators). Tirar esta trava faz parte da publicação, com o ok dele.
+ * Trava (Segurança, 20/12): só abre em projeto conhecido. O emulador só com o projeto dele; os projetos de verdade
+ * só no modo firebase, sem emulador, com o authDomain do próprio projeto e sem nenhum campo de teste. Como a lista
+ * é fechada, nada de outro projeto (Moodômetro incluído) passa.
  */
-export function onlyEmulator(config: AppConfig): AppConfig {
-  if (!config.firebase?.projectId.startsWith('demo-') || !config.useEmulators) throw new Error('Círculo: só roda no emulador (projeto demo-) até o ok de publicação.');
+export function checkProject(config: AppConfig): AppConfig {
+  const project = config.firebase?.projectId ?? '';
+  const real =
+    REAL_PROJECTS.includes(project) &&
+    config.mode === 'firebase' &&
+    !config.useEmulators &&
+    config.firebase?.authDomain === `${project}.firebaseapp.com` &&
+    Object.keys(config).every((k) => REAL_KEYS.includes(k));
+  const emulator = !!EMULATOR_PROJECT && project === EMULATOR_PROJECT && config.useEmulators && !!config.emulatorHost;
+  if (!real && !emulator) throw new Error('Círculo: projeto ou ambiente não reconhecido.');
   return config;
 }
 
-export const APP_CONFIG: AppConfig = onlyEmulator(environment);
+export const APP_CONFIG: AppConfig = checkProject(environment);
 
 /** Endereço de um documento do banco pra quem lê sem o SDK (o widget). */
 export const documentUrl = (path: string) =>
-  `${APP_CONFIG.useEmulators ? 'http://localhost:8181' : 'https://firestore.googleapis.com'}/v1/projects/${APP_CONFIG.firebase?.projectId}/databases/(default)/documents/${path}`;
+  `${APP_CONFIG.useEmulators ? `http://${APP_CONFIG.emulatorHost}:8181` : 'https://firestore.googleapis.com'}/v1/projects/${APP_CONFIG.firebase?.projectId}/databases/(default)/documents/${path}`;
 
 export const isFirebaseMode = APP_CONFIG.mode === 'firebase' && APP_CONFIG.firebase !== null;
 
-/** Projetos onde um código fixo é aceitável: só dados inventados. */
-const TEST_PROJECTS = ['demo-circulo'];
-
 /**
- * Código fixo do staging, ou nada. Mesmo que alguém ponha `testRecoveryCode` no ambiente de verdade por engano,
- * fora dos projetos de teste ele é ignorado e cada conta continua com o seu código sorteado.
+ * Código fixo do ambiente de teste, ou nada. Mesmo que alguém ponha `testRecoveryCode` no ambiente de verdade por
+ * engano, a trava recusa, e o build de verdade nem tem esta leitura (ambiente-local.real.ts).
  */
 export function testRecoveryCode(config: AppConfig = APP_CONFIG): string | undefined {
-  const project = config.firebase?.projectId ?? '';
-  return config.testRecoveryCode && TEST_PROJECTS.includes(project) ? config.testRecoveryCode : undefined;
+  return testCodeFor(config);
 }

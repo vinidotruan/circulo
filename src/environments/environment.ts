@@ -1,2 +1,2 @@
-/** Sem projeto de verdade ainda (só depois do ok do Ruan): o build padrão também vai para o emulador. */
+/** Build padrão: o emulador deste computador. Staging e produção têm configuração própria no angular.json. */
 export { environment } from './environment.emulators';

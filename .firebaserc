@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "circulo-habitos-stg",
+    "staging": "circulo-habitos-stg",
+    "prod": "circulo-habitos-prod"
+  }
+}

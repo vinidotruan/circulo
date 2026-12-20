@@ -5,7 +5,7 @@
   <!--
     Só roda código que veio junto com o app, e só fala com os endereços desta lista: um script de fora não entra, e os dados
     não saem. Mudou o script abaixo? Refaça o sha256 do script (python: base64 do sha256 do texto entre as tags). "wasm-unsafe-eval" é da cifragem (libsodium);
-    localhost, dos emuladores. Quem pode pôr o app num quadro (frame-ancestors) só funciona em cabeçalho: firebase.json.
+    os endereços locais são dos emuladores (build-seguro.sh tira nos builds de staging e produção). Quem pode pôr o app num quadro (frame-ancestors) só funciona em cabeçalho: firebase.json.
   -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
