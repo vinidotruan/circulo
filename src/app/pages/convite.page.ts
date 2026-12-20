@@ -42,7 +42,7 @@ import { ToastService } from '../core/toast.service';
         } @else {
           <h1 class="mm-h1">{{ inv.fromName }} te convidou</h1>
           <p class="mm-muted">
-            Como <strong>{{ label(inv) }}</strong>. Aceitando, vocês ficam conectados e podem fazer hábitos em dupla. Na dupla, cada um vê só em quais dias o outro fez, nunca quanto.
+            Como <strong>{{ label(inv) }}</strong>. Aceitando, vocês ficam conectados: cada um vê o nome e a foto do outro e pode chamar para um hábito em dupla. Na dupla, os dois veem o hábito e em quais dias cada um fez, nunca quanto.
           </p>
           <mm-button size="lg" [block]="true" [loading]="state() === 'accepting'" (click)="accept()">Aceitar convite</mm-button>
           <p class="error" role="alert">{{ error() }}</p>

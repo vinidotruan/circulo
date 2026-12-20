@@ -32,9 +32,9 @@ import { DataService } from '../core/data.service';
         <section>
           <h2 class="mm-h2">O que é apagado na hora</h2>
           <ul>
-            <li>Seu login, seu nome e seu @ (que fica livre pra outra pessoa usar)</li>
+            <li>Seu login e seu @ (que fica livre pra outra pessoa usar)</li>
             <li>Seus hábitos e os dias registrados, inclusive os que a dupla via</li>
-            <li>Sua foto de perfil</li>
+            <li>Seu nome de exibição e sua foto de perfil</li>
             <li>Suas conexões, pedidos, convites e bloqueios</li>
             <li>A sua chave e o código de recuperação, que param de funcionar</li>
           </ul>

@@ -29,7 +29,7 @@ import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
           @if (mode() === 'entrar') {
             <span>Entra na sua conta pra ver de quem é e aceitar.</span>
           } @else if (invite.relation) {
-            <span>Criando a conta por aqui, você já aceita: vocês ficam conectados e podem fazer hábitos em dupla. Na dupla, cada um vê só em quais dias o outro fez, nunca quanto.</span>
+            <span>Criando a conta por aqui, você já aceita: vocês ficam conectados: cada um vê o nome e a foto do outro e pode chamar para um hábito em dupla. Na dupla, os dois veem o hábito e em quais dias cada um fez, nunca quanto.</span>
           } @else {
             <span>Cria a conta pra ver de quem é e aceitar.</span>
           }

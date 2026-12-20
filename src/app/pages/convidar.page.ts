@@ -48,7 +48,7 @@ import { HapticsService } from '../core/haptics.service';
           }
         </fieldset>
 
-        <p class="mm-muted">Quando a pessoa aceitar, vocês ficam conectados e podem fazer hábitos em dupla. Na dupla, cada um vê só em quais dias o outro fez, nunca quanto.</p>
+        <p class="mm-muted">Quando a pessoa aceitar, vocês ficam conectados: cada um vê o nome e a foto do outro e pode chamar para um hábito em dupla. Na dupla, os dois veem o hábito e em quais dias cada um fez, nunca quanto.</p>
 
         @if (error()) {
           <p class="error" role="alert" aria-live="assertive">{{ error() }}</p>
