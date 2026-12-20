@@ -195,14 +195,14 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   .masc .rosto-acesa{animation:l-in 150ms linear 1200ms both}
 }
 
-/* Página de privacidade */
-.priv{max-width:720px;padding-top:24px;padding-bottom:64px}
-.priv h1{font-size:clamp(1.9rem,5vw,2.6rem);margin-bottom:12px}
-.priv h2{font-size:1.25rem;margin:36px 0 10px}
-.priv .lead{font-size:1.125rem;color:var(--text)}
-.priv .nota{margin-top:8px;color:var(--muted);font-size:.875rem}
-.priv p,.priv li{color:var(--muted)}
-.priv ul{margin:0;padding-left:1.2em;display:grid;gap:8px}
+/* Página de privacidade (classe própria: a landing já usa .priv na seção de privacidade) */
+.doc-priv{max-width:720px;padding-top:24px;padding-bottom:64px}
+.doc-priv h1{font-size:clamp(1.9rem,5vw,2.6rem);margin-bottom:12px}
+.doc-priv h2{font-size:1.25rem;margin:40px 0 12px}
+.doc-priv .lead{font-size:1.125rem;color:var(--text)}
+.doc-priv .nota{margin-top:8px;color:var(--muted);font-size:.875rem}
+.doc-priv p,.doc-priv li{color:var(--muted)}
+.doc-priv ul{margin:0;padding-left:1.2em;display:grid;gap:8px}
 </style>
 </head>
 <body>
@@ -234,7 +234,7 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
   </nav>
 </header>
 
-<main id="conteudo" class="wrap priv">
+<main id="conteudo" class="wrap doc-priv">
   <h1>Privacidade no Círculo</h1>
   <p class="lead">O que você registra é cifrado no seu aparelho antes de sair dele. O servidor guarda só texto embaralhado, que ele não consegue ler.</p>
   <p class="nota">Versão de 20/12/2026, rascunho antes do lançamento.</p>

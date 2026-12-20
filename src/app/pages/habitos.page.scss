@@ -162,6 +162,9 @@ mm-habitos-page {
       .hb-list.muitos { display: block; columns: 2; column-gap: var(--mm-space-6); }
       .hb-list.muitos > li { break-inside: avoid; margin-bottom: var(--mm-space-6); }
       .hb-list.muitos > li:last-child { margin-bottom: 0; }
+      // "Novo hábito" ocupa a largura toda embaixo das colunas (sozinho numa coluna, sobrava um buraco à esquerda)
+      .hb-list.muitos > li:has(> .hb-add) { column-span: all; }
+      .hb-list.muitos .hb-add { min-height: 64px; }
       .hb-card { padding: var(--mm-space-5); }
       .hb-add { min-height: 128px; }
       .hb-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mm-space-4) var(--mm-space-6); align-content: start; }
