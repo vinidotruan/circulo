@@ -88,7 +88,8 @@ footer .lnk{margin-right:-12px}
 .say{background:var(--surface);border:1.5px solid var(--card-border);box-shadow:var(--shadow-sm);border-radius:18px 18px 18px 6px;padding:12px 16px;font-size:15px}
 .hb{display:flex;flex-direction:column;gap:12px}
 .hb-top{display:flex;align-items:center;gap:12px}
-.hb-emo{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:22px;flex:none}
+.hb-emo{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;flex:none;color:var(--text)}
+.hb-emo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hb-title{flex:1;min-width:0}
 .hb-title b{display:block;font-size:16px}
 .hb-title small{font-size:13px;color:var(--muted)}
@@ -253,11 +254,11 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     <path d="M19.4 28.2q4.6 4.6 9.2 0" fill="none" stroke-width="2.2" stroke-linecap="round" style="stroke:var(--circ-ink,#1e2a44)"/>
   </g>
 </svg><i class="faisca"></i><i class="faisca"></i><i class="faisca"></i><i class="faisca"></i><i class="faisca"></i><i class="faisca"></i></div>
-        <p class="say">Sábado é dia de ir com calma. Um registro pequeno também vale.</p>
+        <p class="say">Um registro pequeno já conta. O resto, só se der.</p>
       </div>
       <div class="card hb" aria-hidden="true">
         <div class="hb-top">
-          <span class="hb-emo">📖</span>
+          <span class="hb-emo"><svg viewBox="0 0 24 24"><path d="M2.5 5.5c2.2-1 5.2-.8 9.5 1 4.3-1.8 7.3-2 9.5-1v13c-2.2-1-5.2-.8-9.5 1-4.3-1.8-7.3-2-9.5-1z"/><path d="M12 6.5v13"/></svg></span>
           <span class="hb-title"><b>Ler antes de dormir</b><small>Hoje: 15 min</small></span>
           <span class="acao"><span class="lp-btn">Feito</span><span class="hb-ok"><svg class="ico" viewBox="0 0 24 24"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg>Feito hoje</span></span>
         </div>
@@ -303,7 +304,7 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     </div>
     <div class="card hb" role="img" aria-label="Exemplo de semana em dupla: dias feitos por você e pela Lu, sem mostrar quanto.">
       <div class="hb-top" aria-hidden="true">
-        <span class="hb-emo">🚶</span>
+        <span class="hb-emo"><svg viewBox="0 0 24 24"><path d="M7.2 3.5c1.6 0 2.6 1.8 2.6 4.2 0 2-1 3.2-1.2 4.8H6.1C5.7 10.9 4.6 9.8 4.6 7.8c0-2.5 1-4.3 2.6-4.3z"/><path d="M6.2 15.2h2.4v1.4a1.2 1.2 0 0 1-2.4 0z"/><path d="M16.8 7.5c1.6 0 2.6 1.8 2.6 4.3 0 2-1.1 3.1-1.5 4.7h-2.5c-.2-1.6-1.2-2.8-1.2-4.8 0-2.4 1-4.2 2.6-4.2z"/><path d="M15.4 19.2h2.4v1.1a1.2 1.2 0 0 1-2.4 0z"/></svg></span>
         <span class="hb-title"><b>Caminhar</b><small>Você e Lu</small></span>
       </div>
       <div class="wk" aria-hidden="true">
@@ -352,5 +353,15 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     <a class="lnk" href="./privacidade.html">Privacidade</a>
   </div>
 </footer>
+<script>
+/* Semana de exemplo: "hoje" é o dia de verdade (o dia vira às 4h, como no app). Sem JS, fica o exemplo fixo. */
+(()=>{const t=(new Date(Date.now()-4*36e5).getDay()+6)%7;
+document.querySelectorAll('.wk').forEach(w=>{const rows=[];let r=null;
+for(const c of w.children){if(c.classList.contains('who'))rows.push(r=[]);else if(r&&c.classList.contains('d'))r.push(c)}
+for(const row of rows){const o=row.find(c=>c.classList.contains('today'));if(!o)continue;
+const k=['hj','pair','on'].filter(x=>o.classList.contains(x));o.classList.remove('today','hj');
+row.forEach((c,i)=>{c.classList.remove('fut');if(i>t){c.classList.remove('on','pair');c.classList.add('fut')}
+if(i===t){c.classList.remove('on','pair');c.classList.add('today',...k)}})}})})();
+</script>
 </body>
 </html>

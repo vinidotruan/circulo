@@ -110,11 +110,12 @@ export const DEFAULT_TABS: Tab[] = [
       }
       button.on::before { opacity: 1; transform: none; }
       button.on { color: var(--mm-on-primary); }
-      .icon { width: 22px; height: 22px; }
+      .icon { position: static; width: 22px; height: 22px; }
       .icon::before { display: none; }
       .icon svg { width: 22px; height: 22px; }
       .label { font-size: 0.9375rem; }
-      .badge { top: -6px; left: 14px; }
+      /* Selo na ponta direita da linha, centrado na altura (colado no ícone, encostava no texto). */
+      .badge { top: calc(50% - 9px); left: auto; right: var(--mm-space-3); }
       button:active .icon { transform: none; }
       button:active { transform: scale(0.98); }
     }

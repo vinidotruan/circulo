@@ -254,7 +254,7 @@ export class HabitsService {
       delete solo.duo;
       await store.saveHabit(solo);
       this.habits.update((list) => list.map((x) => (x.id === h.id ? solo : x)));
-      ended.push(`${h.emoji} ${h.name}`);
+      ended.push(h.name);
     }
     if (ended.length) this.ended.update((e) => [...e, ...ended]);
   }

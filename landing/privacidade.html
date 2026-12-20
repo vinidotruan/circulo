@@ -88,7 +88,8 @@ footer .lnk{margin-right:-12px}
 .say{background:var(--surface);border:1.5px solid var(--card-border);box-shadow:var(--shadow-sm);border-radius:18px 18px 18px 6px;padding:12px 16px;font-size:15px}
 .hb{display:flex;flex-direction:column;gap:12px}
 .hb-top{display:flex;align-items:center;gap:12px}
-.hb-emo{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:22px;flex:none}
+.hb-emo{width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;flex:none;color:var(--text)}
+.hb-emo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hb-title{flex:1;min-width:0}
 .hb-title b{display:block;font-size:16px}
 .hb-title small{font-size:13px;color:var(--muted)}
@@ -304,5 +305,15 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     <a class="lnk" href="./privacidade.html">Privacidade</a>
   </div>
 </footer>
+<script>
+/* Semana de exemplo: "hoje" é o dia de verdade (o dia vira às 4h, como no app). Sem JS, fica o exemplo fixo. */
+(()=>{const t=(new Date(Date.now()-4*36e5).getDay()+6)%7;
+document.querySelectorAll('.wk').forEach(w=>{const rows=[];let r=null;
+for(const c of w.children){if(c.classList.contains('who'))rows.push(r=[]);else if(r&&c.classList.contains('d'))r.push(c)}
+for(const row of rows){const o=row.find(c=>c.classList.contains('today'));if(!o)continue;
+const k=['hj','pair','on'].filter(x=>o.classList.contains(x));o.classList.remove('today','hj');
+row.forEach((c,i)=>{c.classList.remove('fut');if(i>t){c.classList.remove('on','pair');c.classList.add('fut')}
+if(i===t){c.classList.remove('on','pair');c.classList.add('today',...k)}})}})})();
+</script>
 </body>
 </html>

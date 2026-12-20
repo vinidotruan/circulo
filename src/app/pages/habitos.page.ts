@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ButtonComponent } from '../../lib/ui';
 import { MascoteComponent, type MascoteState } from '../../lib/ui/mascote/mascote.component';
+import { HABIT_ICONS, HABIT_ICON_DEFAULT, HabitIconComponent, guessHabitIcon } from '../../lib/ui/habit-icon/habit-icon.component';
 import { HapticsService } from '../core/haptics.service';
 import { HabitCard, HabitsService, DuoInvite, MAX_HABITS } from '../core/habits/habits.service';
 import type { Habit, HabitUnit } from '../core/habits/habit-types';
 
-const EMOJIS = ['📖', '💧', '🚶', '🧘', '🏃', '🎸', '🥗', '😴', '✍️', '🧹'];
 const SUGGESTIONS: { emoji: string; name: string; unit: HabitUnit; usual: number }[] = [
   { emoji: '📖', name: 'Ler', unit: 'min', usual: 10 },
   { emoji: '💧', name: 'Beber água', unit: 'vezes', usual: 6 },
@@ -20,7 +20,7 @@ const CHECK = 'M20 6 9 17l-5-5';
 
 @Component({
   selector: 'mm-habitos-page',
-  imports: [ButtonComponent, MascoteComponent],
+  imports: [ButtonComponent, MascoteComponent, HabitIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mm-page">
@@ -30,11 +30,11 @@ const CHECK = 'M20 6 9 17l-5-5';
             <button type="button" class="hb-link hb-back" (click)="view.set('lista')">Voltar</button>
             <h1 class="mm-h1">Novo hábito</h1>
             <fieldset class="hb-emojis">
-              <legend class="mm-label">Emoji</legend>
-              @for (e of emojis; track e) {
-                <label class="hb-emoji" [class.on]="form().emoji === e">
-                  <input type="radio" name="emoji" [value]="e" [checked]="form().emoji === e" (change)="patch({ emoji: e })" />
-                  <span>{{ e }}</span>
+              <legend class="mm-label">Ícone</legend>
+              @for (i of icons; track i.id) {
+                <label class="hb-emoji" [class.on]="form().emoji === i.id">
+                  <input type="radio" name="emoji" [value]="i.id" [checked]="form().emoji === i.id" [attr.aria-label]="i.label" (change)="pickIcon(i.id)" />
+                  <mm-habit-icon [icon]="i.id" />
                 </label>
               }
             </fieldset>
@@ -85,7 +85,7 @@ const CHECK = 'M20 6 9 17l-5-5';
 
           @for (inv of habits.invites(); track inv.entry.duoId) {
             <section class="hb-card hb-invite" aria-label="Pedido de dupla">
-              <p><strong>{{ inv.name }}</strong> quer fazer <span aria-hidden="true">{{ inv.entry.emoji }}</span> {{ inv.entry.name }} em dupla com você.</p>
+              <p><strong>{{ inv.name }}</strong> quer fazer <mm-habit-icon class="hb-inline" [icon]="inv.entry.emoji" [size]="18" /> {{ inv.entry.name }} em dupla com você.</p>
               <p class="mm-muted hb-small">Vocês veem só se cada um fez no dia. Nada de tempo nem de valor.</p>
               <div class="hb-row">
                 <mm-button variant="secondary" (click)="decline(inv)">Agora não</mm-button>
@@ -103,7 +103,7 @@ const CHECK = 'M20 6 9 17l-5-5';
               <p class="mm-muted">Um hábito de poucos minutos por dia. Toque em um para começar ou crie o seu.</p>
               <div class="hb-sugs">
                 @for (s of suggestions; track s.name) {
-                  <button type="button" class="hb-sug" (click)="startWith(s)"><span aria-hidden="true">{{ s.emoji }}</span> {{ s.name }}</button>
+                  <button type="button" class="hb-sug" (click)="startWith(s)"><mm-habit-icon [icon]="s.emoji" [size]="20" /> {{ s.name }}</button>
                 }
               </div>
               <button type="button" class="hb-add" (click)="startWith()">
@@ -121,7 +121,7 @@ const CHECK = 'M20 6 9 17l-5-5';
               @for (c of habits.cards(); track c.habit.id) {
                 <li class="hb-card" [class.celebra]="justDone() === c.habit.id" [style.--i]="$index">
                   <div class="hb-top">
-                    <span class="hb-emo" aria-hidden="true">{{ c.habit.emoji }}</span>
+                    <span class="hb-emo" aria-hidden="true"><mm-habit-icon [icon]="c.habit.emoji" /></span>
                     <div class="hb-title">
                       <strong>{{ c.habit.name }}</strong>
                       <span class="mm-muted hb-small">{{ c.today ? 'Hoje: ' + amount(c.habit, c.today) : 'Ainda não hoje' }}</span>
@@ -196,7 +196,7 @@ const CHECK = 'M20 6 9 17l-5-5';
     @if (sheet(); as s) {
       <div class="hb-scrim" (click)="sheet.set(null)"></div>
       <section class="hb-sheet" role="dialog" aria-modal="true" [attr.aria-label]="'Registrar ' + s.habit.name">
-        <h2 class="mm-h2"><span aria-hidden="true">{{ s.habit.emoji }}</span> {{ s.habit.name }}</h2>
+        <h2 class="mm-h2 hb-sheet-title"><mm-habit-icon [icon]="s.habit.emoji" /> {{ s.habit.name }}</h2>
         <p class="hb-value" aria-live="polite">{{ amount(s.habit, s.value) }}</p>
         @if (s.habit.unit === 'min') {
           <div class="hb-row">
@@ -231,7 +231,9 @@ export class HabitosPage implements OnInit, OnDestroy {
   protected readonly habits = inject(HabitsService);
   private readonly haptics = inject(HapticsService);
 
-  protected readonly emojis = EMOJIS;
+  protected readonly icons = HABIT_ICONS;
+  /** Ícone escolhido à mão: o nome para de trocar o ícone sozinho. */
+  private iconPicked = false;
   protected readonly suggestions = SUGGESTIONS;
   protected readonly letters = DAY_LETTERS;
   protected readonly max = MAX_HABITS;
@@ -282,18 +284,26 @@ export class HabitosPage implements OnInit, OnDestroy {
   }
 
   private blank() {
-    return { emoji: EMOJIS[0], name: '', unit: 'min' as HabitUnit, usual: 15 };
+    return { emoji: HABIT_ICON_DEFAULT, name: '', unit: 'min' as HabitUnit, usual: 15 };
   }
 
   protected patch(p: Partial<ReturnType<HabitosPage['form']>>): void {
+    // Enquanto a pessoa não escolhe o ícone, ele segue o nome ("Meditar" → meditar; sem palpite, o neutro).
+    if (p.name !== undefined && !this.iconPicked) p = { ...p, emoji: guessHabitIcon(p.name) };
     this.form.update((f) => ({ ...f, ...p }));
     this.error.set('');
   }
 
   protected startWith(s?: (typeof SUGGESTIONS)[number]): void {
     this.form.set(s ? { ...s } : this.blank());
+    this.iconPicked = !!s;
     this.error.set('');
     this.view.set('novo');
+  }
+
+  protected pickIcon(id: string): void {
+    this.iconPicked = true;
+    this.patch({ emoji: id });
   }
 
   protected amount(h: Habit, v: number): string {

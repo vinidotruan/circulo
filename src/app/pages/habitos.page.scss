@@ -120,6 +120,13 @@ mm-habitos-page {
     }
     .hb-top { display: flex; align-items: center; gap: var(--mm-space-3); }
     .hb-emo { width: 44px; height: 44px; border-radius: 50%; background: var(--mm-surface-raised); display: grid; place-items: center; font-size: 24px; flex: none; }
+    // Ícones de linha dos hábitos (mesmo traço da barra de abas)
+    .hb-emo { color: var(--mm-text); }
+    .hb-emoji { color: var(--mm-text-muted, var(--mm-text)); }
+    .hb-emoji.on { color: var(--mm-text); }
+    .hb-sug { display: inline-flex; align-items: center; gap: var(--mm-space-2); }
+    .hb-inline { vertical-align: -3px; }
+    .hb-sheet-title { display: flex; align-items: center; gap: var(--mm-space-2); }
     .hb-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mm-space-1); }
     .hb-title strong { font-size: 1rem; line-height: 1.25; }                               
     .hb-small { font-size: var(--mm-text-xs); color: var(--mm-text-muted); }
