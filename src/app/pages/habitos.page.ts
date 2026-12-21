@@ -23,7 +23,7 @@ const CHECK = 'M20 6 9 17l-5-5';
   imports: [ButtonComponent, MascoteComponent, HabitIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mm-page">
+    <div class="mm-page" [class.hb-with-toast]="undo()">
       @switch (view()) {
         @case ('novo') {
           <form class="hb-form" (submit)="create($event)">
@@ -220,7 +220,7 @@ const CHECK = 'M20 6 9 17l-5-5';
     }
 
     @if (undo(); as u) {
-      <div class="hb-toast" role="status">
+      <div class="hb-toast" role="status" animate.leave="saindo">
         <span>Boa! {{ u.label }}</span>
         <button type="button" (click)="undoLast()">Desfazer</button>
       </div>
@@ -362,8 +362,15 @@ export class HabitosPage implements OnInit, OnDestroy {
   private showUndo(h: Habit, before: number, value: number): void {
     this.haptics.success();
     clearTimeout(this.undoTimer);
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
     this.undo.set({ habitId: h.id, before, label: value ? `${h.name}: ${this.amount(h, value)}` : `${h.name} desmarcado` });
     this.undoTimer = setTimeout(() => this.undo.set(null), UNDO_MS);
+    // O aviso não pode tapar as ações do fim da tela: o padding inferior abre espaço e, se a pessoa já estava no fim,
+    // o conteúdo sobe junto. Movimento reduzido: sobe de uma vez.
+    if (atBottom) requestAnimationFrame(() => {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: still ? 'auto' : 'smooth' });
+    });
   }
 
   protected async undoLast(): Promise<void> {

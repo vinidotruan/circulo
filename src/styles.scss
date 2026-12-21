@@ -34,6 +34,16 @@ body {
 // iPhone: nada fica embaixo do relógio. Nos outros aparelhos o espaço é zero.
 :root { --mm-screen-h: calc(100dvh - env(safe-area-inset-top, 0px)); }
 body { padding-top: env(safe-area-inset-top, 0px); }
+// Ao rolar, o conteúdo passaria por baixo do relógio e da barra de status: esta faixa cobre a safe-area.
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--mm-bg);
+  z-index: 8;
+  pointer-events: none;
+}
 
 :focus-visible {
   outline: 2px solid var(--mm-focus);
