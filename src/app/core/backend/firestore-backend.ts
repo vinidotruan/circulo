@@ -1277,11 +1277,25 @@ export class FirestoreBackend implements Backend {
     }
   }
 
-  private savePin(other: string, contact: Contact): Promise<void> {
-    const { doc, setDoc, serverTimestamp } = this.sdk;
+  /**
+   * Só grava se a minha chave pública ainda existe no banco, na mesma transação. A conta é a mesma do Moodômetro:
+   * se ela foi excluída lá (ou os dados do Círculo apagados em outro aparelho), esta aba ainda aberta veria as chaves
+   * sumirem e gravaria de novo, deixando dado de quem já saiu. Sem rede, a transação não roda: grava como antes.
+   */
+  private async savePin(other: string, contact: Contact): Promise<void> {
+    const { doc, setDoc, runTransaction, serverTimestamp } = this.sdk;
     this.contacts.pin(other, contact);
     const path = `users/${this.uid}/keys/${other}`;
-    return this.track(setDoc(doc(this.db, path), { sealed: this.sealMine('contact', path, contact), updatedAt: serverTimestamp() }));
+    const data = () => ({ sealed: this.sealMine('contact', path, contact), updatedAt: serverTimestamp() });
+    const mine = doc(this.db, 'publicKeys', this.uid);
+    try {
+      await this.track(runTransaction(this.db, async (tx) => {
+        if ((await tx.get(mine)).exists()) tx.set(doc(this.db, path), data());
+      }));
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'unavailable') throw e;
+      await this.track(setDoc(doc(this.db, path), data()));
+    }
   }
 
   private async dropPin(other: string): Promise<void> {
