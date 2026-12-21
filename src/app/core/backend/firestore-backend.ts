@@ -2702,6 +2702,9 @@ export class FirestoreBackend implements Backend {
         doc(db, 'statuses', uid), doc(db, 'lockedKeys', uid), doc(db, 'publicKeys', uid),
         ...(uname.exists() && uname.data()['uid'] === uid ? [uname.ref] : []), doc(db, 'users', uid),
       ]);
+      // Outro aparelho aberto pode ter regravado uma chave guardada antes de a chave pública sumir; depois dela, o
+      // savePin não grava mais. Uma passada final fecha a conta.
+      await this.deleteAll((await inside('keys')).docs.map((d) => d.ref));
       await Photos.wipe(this.shelf, uid).catch((e) => console.warn('[fotos] limpar', e));
       this.forgetAccount(uid);
     } finally {
