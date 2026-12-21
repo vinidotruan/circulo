@@ -1,6 +1,7 @@
 import { isDrawing } from '../../../lib/ui/drawing/drawing';
 import { isMuralEmoji, isMuralPhoto, PROFILE_PHOTO_MAX_CHARS } from '../backend/types';
 import type { PairKind } from './e2e';
+import { BAD_UNIT_CHARS, MAX_UNIT } from '../habits/habit-amount';
 
 /**
  * O que vem de outra pessoa abre com a chave certa, mas pode ter sido feito por um app alterado, e as regras do banco
@@ -51,6 +52,8 @@ const isCount = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && 
 function isDuoEntry(v: unknown): boolean {
   return isRecord(v) && isId(v['duoId']) && isText(16)(v['emoji']) && isName(v['name']) && isText(24)(v['name'])
     && (v['unit'] === 'min' || v['unit'] === 'vezes') && isDay(v['since'])
+    // Unidade de quantidade (21/12): campo à parte, para o app antigo continuar aceitando a lista (ele só olha `unit`).
+    && (v['u'] === undefined || (isText(MAX_UNIT)(v['u']) && (v['u'] as string).trim() !== '' && !BAD_UNIT_CHARS.test(v['u'] as string)))
     && (v['state'] === 'pedido' || v['state'] === 'aceito' || v['state'] === 'recusado')
     && (v['mark'] === undefined || (isRecord(v['mark']) && isWeekId(v['mark']['until']) && isCount(v['mark']['total'])));
 }

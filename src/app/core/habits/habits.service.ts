@@ -6,11 +6,12 @@ import {
   pruneWeek, togetherDays, totalTogether, weekDays, weekPoints, WEEKS_KEPT,
 } from './habit-math';
 import { FirestoreHabitStore, HabitStore, LocalHabitStore, localHabitsKey } from './habit-store';
-import { DuoEntry, DuoState, Habit, HabitDays, HabitUnit, HabitWeek, randomId } from './habit-types';
+import { DuoEntry, DuoState, Habit, HabitDays, HabitUnit, HabitWeek, MAX_ASK_ENTRIES, randomId, roomForOneMore } from './habit-types';
+import { cleanAmount, cleanGoal, cleanSteps, cleanUnit, defaultSteps, HabitGoal, Progress, progressOf, stripInvisible } from './habit-amount';
 
 export { MAX_HABITS };
-/** Cabe no tamanho fixo do pedido de dupla (2048) com folga. */
-export const MAX_DUOS_PER_PERSON = 8;
+/** Cabe no tamanho fixo do pedido de dupla (2048), contando as recusadas: ver MAX_ASK_ENTRIES. */
+export const MAX_DUOS_PER_PERSON = MAX_ASK_ENTRIES;
 /** Abrir a aba de novo nesse intervalo não lê o banco outra vez (nada é em tempo real). */
 const RELOAD_MS = 60_000;
 
@@ -19,6 +20,8 @@ export type DuoStatus = 'esperando' | 'ativa' | 'recusada';
 export interface HabitCard {
   habit: Habit;
   today: number;
+  /** Meta do dia ou da semana; sem meta, undefined. */
+  progress?: Progress;
   /** Os 7 dias da semana (segunda primeiro): fiz? */
   mine: boolean[];
   duo?: { name: string; status: DuoStatus; theirs: boolean[]; together: number };
@@ -35,6 +38,8 @@ export interface NewHabit {
   name: string;
   unit: HabitUnit;
   usual: number;
+  goal?: Partial<HabitGoal>;
+  steps?: number[];
   with?: string;
 }
 
@@ -146,7 +151,10 @@ export class HabitsService {
     return [...this.habits()]
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .map((habit) => {
-        const card: HabitCard = { habit, today: this.logsOf(this.today())[habit.id] ?? 0, mine: week.map((d) => this.didMine(habit.id, d)) };
+        const card: HabitCard = {
+          habit, today: this.logsOf(this.today())[habit.id] ?? 0, mine: week.map((d) => this.didMine(habit.id, d)),
+          progress: progressOf(habit, this.today(), week, (d) => this.logsOf(d)),
+        };
         const st = this.duoState(habit);
         if (st && habit.duo) {
           const t = st.status === 'ativa' ? this.together(habit, st.mine, st.theirs) : undefined;
@@ -175,12 +183,33 @@ export class HabitsService {
     return weekPoints({ logs, days, duoDays });
   });
 
+  /** Pedidos recusados só neste aparelho (lista cheia). Guarda só o id ao acaso da dupla. */
+  private readonly hidden = signal<string[]>([]);
+  private hiddenKey(): string {
+    return `circulo.habitos.ocultos.${this.auth.user()?.uid ?? ''}`;
+  }
+  private hideInvite(duoId: string): void {
+    const next = [...new Set([...this.readHidden(), duoId])].slice(-50);
+    this.hidden.set(next);
+    try { localStorage.setItem(this.hiddenKey(), JSON.stringify(next)); } catch { /* sem armazenamento: só nesta sessão */ }
+  }
+  private readHidden(): string[] {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.hiddenKey()) ?? '[]');
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return this.hidden();
+    }
+  }
+
   /** Pedidos de dupla que chegaram e eu ainda não respondi. */
   readonly invites = computed<DuoInvite[]>(() => {
     const names = new Map(this.people().map((p) => [p.id, p.name]));
+    this.hidden();
+    const hidden = new Set(this.readHidden());
     return Object.entries(this.asks()).flatMap(([other, a]) =>
       a.theirs
-        .filter((e) => e.state === 'pedido' && !a.mine.some((m) => m.duoId === e.duoId))
+        .filter((e) => e.state === 'pedido' && !a.mine.some((m) => m.duoId === e.duoId) && !hidden.has(e.duoId))
         .map((entry) => ({ other, name: names.get(other) ?? 'Alguém', entry })),
     );
   });
@@ -284,14 +313,20 @@ export class HabitsService {
   async add(n: NewHabit): Promise<Habit> {
     const store = this.need();
     if (this.habits().length >= MAX_HABITS) throw new Error(`Dá pra ter até ${MAX_HABITS} hábitos.`);
+    const unit = cleanUnit(n.unit);
     const habit: Habit = {
-      id: randomId(), emoji: n.emoji, name: n.name.trim().slice(0, 24), unit: n.unit, usual: Math.max(1, Math.round(n.usual)),
+      id: randomId(), emoji: n.emoji, name: stripInvisible(n.name).trim().slice(0, 24), unit, usual: cleanAmount(n.usual) || 1,
       createdAt: new Date().toISOString(),
     };
+    const goal = cleanGoal(n.goal);
+    if (goal) habit.goal = goal;
+    const steps = cleanSteps(n.steps);
+    if (steps.length) habit.steps = steps;
     if (n.with && store.duo) {
-      const mine = this.asks()[n.with]?.mine ?? [];
-      if (mine.filter((e) => e.state !== 'recusado').length >= MAX_DUOS_PER_PERSON) throw new Error('Vocês já têm duplas demais. Tira uma antes.');
-      const entry: DuoEntry = { duoId: randomId(), emoji: habit.emoji, name: habit.name, unit: habit.unit, since: this.today(), state: 'pedido' };
+      const mine = roomForOneMore(this.asks()[n.with]?.mine ?? []);
+      if (!mine) throw new Error('Vocês já têm duplas demais. Tira uma antes.');
+      const entry: DuoEntry = { duoId: randomId(), emoji: habit.emoji, name: habit.name, unit: unit === 'min' ? 'min' : 'vezes', since: this.today(), state: 'pedido' };
+      if (unit !== 'min' && unit !== 'vezes') entry.u = unit;
       await store.saveAsk(n.with, [...mine, entry]);
       this.setMine(n.with, [...mine, entry]);
       habit.duo = { with: n.with, duoId: entry.duoId };
@@ -306,13 +341,18 @@ export class HabitsService {
     const store = this.need();
     if (this.habits().length >= MAX_HABITS) throw new Error(`Dá pra ter até ${MAX_HABITS} hábitos.`);
     const e = inv.entry;
-    const mine = [...(this.asks()[inv.other]?.mine ?? []), { ...e, state: 'aceito' as DuoState, mark: undefined }];
+    const room = roomForOneMore(this.asks()[inv.other]?.mine ?? []);
+    if (!room) throw new Error('Vocês já têm duplas demais. Tira uma antes.');
+    const mine = [...room, { ...e, state: 'aceito' as DuoState, mark: undefined }];
     await store.saveAsk(inv.other, mine);
     this.setMine(inv.other, mine);
+    // A unidade vem do pedido; a meta não (cada um põe a sua).
+    const unit = e.u ? cleanUnit(e.u) : e.unit;
     const habit: Habit = {
-      id: randomId(), emoji: e.emoji, name: e.name, unit: e.unit, usual: e.unit === 'min' ? 15 : 1,
+      id: randomId(), emoji: e.emoji, name: e.name, unit, usual: unit === 'min' ? 15 : defaultSteps(unit)[0],
       createdAt: new Date().toISOString(), duo: { with: inv.other, duoId: e.duoId },
     };
+    if (e.u) habit.steps = defaultSteps(unit);
     await store.saveHabit(habit);
     this.habits.update((list) => [...list, habit]);
     await this.open(true);
@@ -320,7 +360,13 @@ export class HabitsService {
 
   async decline(inv: DuoInvite): Promise<void> {
     const store = this.need();
-    const mine = [...(this.asks()[inv.other]?.mine ?? []), { ...inv.entry, state: 'recusado' as DuoState }];
+    const room = roomForOneMore(this.asks()[inv.other]?.mine ?? []);
+    if (!room) {
+      // Sem espaço na lista (6 duplas valendo): o "agora não" fica só neste aparelho; do outro lado segue "esperando".
+      this.hideInvite(inv.entry.duoId);
+      return;
+    }
+    const mine = [...room, { ...inv.entry, state: 'recusado' as DuoState }];
     await store.saveAsk(inv.other, mine);
     this.setMine(inv.other, mine);
   }
@@ -332,7 +378,7 @@ export class HabitsService {
     const cur = this.weeks()[week] ?? { logs: {} };
     const before = cur.logs[day]?.[habitId] ?? 0;
     const dayLog = { ...(cur.logs[day] ?? {}) };
-    if (value > 0) dayLog[habitId] = Math.round(value);
+    if (cleanAmount(value) > 0) dayLog[habitId] = cleanAmount(value);
     else delete dayLog[habitId];
     const next: HabitWeek = { logs: pruneWeek({ ...cur.logs, [day]: dayLog }, new Set(this.habits().map((h) => h.id))) };
     this.weeks.update((w) => ({ ...w, [week]: next }));

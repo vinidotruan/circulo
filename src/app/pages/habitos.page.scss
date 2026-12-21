@@ -71,8 +71,8 @@ mm-habitos-page {
     .hb-back { align-self: flex-start; }
     .hb-measure { display: grid; grid-template-columns: 1fr 96px; gap: var(--mm-space-2) var(--mm-space-3); align-items: end; }
     .hb-measure .hb-small { grid-column: 1 / -1; }
-    .hb-measure .hb-seg { flex-wrap: nowrap; }
-    .hb-measure .hb-seg label { flex: 1; }
+    .hb-seg3 { flex-wrap: nowrap; }
+    .hb-seg3 label { flex: 1; }
     .hb-emojis, .hb-seg { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--mm-space-2); }
     .hb-emojis legend, .hb-seg legend { margin-bottom: var(--mm-space-2); }
     .hb-emoji input, .hb-seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -187,9 +187,24 @@ mm-habitos-page {
       .hb-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--mm-space-4) var(--mm-space-6); align-items: start; }
       /* O formulário é curto: numa coluna de leitura fica mais fácil de seguir do que esticado. */
       .hb-form { max-width: 640px; }
+      // Cartões lado a lado com a mesma altura; as ações descem para o pé do cartão.
+      .hb-list:not(.muitos) { align-items: stretch; }
+      .hb-card > .hb-actions-main { margin-top: auto; }
+      .hb-list:not(.muitos) > li > .hb-add { height: 100%; }
     }
     @container (min-width: 900px) {
       .hb-list.muitos { columns: 3; }
+    }
+    // Formulário em 2 colunas no desktop (21/12): o quê (ícone, nome, como medir) | como contar (unidade, soma, meta, dupla).
+    .hb-cols, .hb-col { display: contents; }
+    @container (min-width: 820px) {
+      .hb-form { max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mm-space-5) var(--mm-space-8); align-items: start; }
+      .hb-form > .hb-back, .hb-form > .mm-h1, .hb-form > .hb-error { grid-column: 1 / -1; }
+      .hb-back { justify-self: start; }
+      .hb-col { display: flex; flex-direction: column; gap: var(--mm-space-4); min-width: 0; }
+      .hb-form > .hb-say { grid-column: 1; align-self: center; }
+      .hb-form > .hb-priv { grid-column: 2; }
+      .hb-form > mm-button { grid-column: 2; }
     }
 
     /* Animações (Design, identidade/LEIA.md seção 4). Movimento reduzido: o global zera tudo; aqui volta só a opacidade. */
@@ -211,6 +226,65 @@ mm-habitos-page {
       .hb-list > li, .hb-fala, .hb-card.celebra .hb-ok, .hb-card.celebra .hb-day.today.on { animation: mm-rm-in 150ms linear both !important; }
       .hb-wait { animation: none !important; }
     }
+
+    /* Hábito com quantidade (21/12): unidade, meta, botões de soma e anel. */
+    .hb-measure { display: flex; flex-direction: column; align-items: stretch; }
+    .hb-measure #hb-usual { max-width: 140px; }
+    .hb-seg3 label { padding: 0 var(--mm-space-2); }
+    .hb-units { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--mm-space-2); }
+    .hb-units legend { margin-bottom: var(--mm-space-2); }
+    .hb-units .hb-chip { min-width: 52px; }
+    .hb-unit-in { max-width: 220px; }
+    .hb-steps-in { flex-wrap: nowrap; }
+    .hb-plus { display: flex; align-items: center; gap: var(--mm-space-1); flex: none; min-width: 0; font-weight: 700; }
+    .hb-steps-in { gap: var(--mm-space-4); }
+    .hb-plus .mm-input, .hb-goal-in .mm-input, .hb-free .mm-input { width: 88px; min-width: 0; text-align: right; }
+    .hb-unit-tag { color: var(--mm-text-muted); font-size: var(--mm-text-sm); white-space: nowrap; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
+    .hb-goal { display: flex; flex-direction: column; gap: var(--mm-space-2); }
+    .hb-check { display: inline-flex; align-items: center; gap: var(--mm-space-2); min-height: var(--mm-touch); font-weight: 700; cursor: pointer; }
+    .hb-check input { width: 20px; height: 20px; accent-color: var(--mm-primary); }
+    .hb-goal-in { align-items: center; }
+    .hb-prog-text strong { color: var(--mm-text); font-variant-numeric: tabular-nums; }
+    .hb-top { position: relative; }
+    .hb-adds { gap: var(--mm-space-2); }
+    .hb-plus-btn { min-height: 40px; padding: 0 var(--mm-space-3); font-variant-numeric: tabular-nums; }
+    // "Outro valor" do tamanho dos botões de soma; em cartão estreito vira só "Outro" para caber numa linha.
+    .hb-adds .hb-more { min-height: 40px; padding: 0 var(--mm-space-3); font-size: var(--mm-text-sm); white-space: nowrap; }
+    .hb-card { container: hb-card / inline-size; }
+    @container hb-card (max-width: 300px) { .hb-long { display: none; } }
+    .hb-free { display: flex; flex-direction: column; align-items: center; gap: var(--mm-space-1); }
+    .hb-free .hb-row { align-items: center; }
+
+    // Anel da meta: enche com a soma; batida, vira check.
+    .hb-ring { position: relative; width: 52px; height: 52px; flex: none; display: grid; place-items: center; }
+    .hb-ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .hb-ring circle { fill: none; stroke-width: 5; }
+    .hb-ring-bg { stroke: var(--mm-border); }
+    .hb-ring-fg { stroke: var(--mm-accent); stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 600ms var(--mm-ease), stroke 240ms; }
+    .hb-ring.met .hb-ring-bg { fill: var(--mm-primary); stroke: var(--mm-primary); transition: fill 240ms; }
+    .hb-ring.met .hb-ring-fg { stroke: var(--mm-accent); }
+    .hb-ring-pct { font-size: var(--mm-text-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hb-ring-ok { position: relative; color: var(--mm-on-primary); }
+    .hb-ring-pct { position: relative; }
+    // Barra (hábito de tempo ou vezes com meta).
+    .hb-bar { height: 8px; border-radius: var(--mm-radius-pill); background: var(--mm-border); overflow: hidden; }
+    .hb-bar span { display: block; height: 100%; background: var(--mm-accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 600ms var(--mm-ease); }
+    
+
+    // "+250 ml" sobe do cartão e some.
+    .hb-bump {
+      position: absolute; right: 64px; top: 0; pointer-events: none; font-weight: 700; color: var(--mm-primary-strong, var(--mm-primary));
+      font-size: var(--mm-text-sm); animation: hb-bump 800ms var(--mm-ease) both;
+    }
+    // Meta batida: o anel pulsa com a mola e o check se desenha.
+    .hb-card.meta .hb-ring { animation: hb-meta 520ms var(--mm-spring) both; }
+    .hb-card.meta .hb-ring-ok path { stroke-dasharray: 1; animation: hb-check 280ms 120ms var(--mm-ease) both; }
+    .hb-card.meta .hb-bar { animation: hb-meta-bar 520ms var(--mm-spring) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .hb-ring-fg, .hb-bar span { transition: none !important; }
+      .hb-bump { display: none; }
+      .hb-card.meta .hb-ring, .hb-card.meta .hb-bar { animation: mm-rm-in 150ms linear both !important; }
+    }
 }
 
 @keyframes hb-selo { from { opacity: 0; transform: scale(0.96); } }
@@ -220,3 +294,6 @@ mm-habitos-page {
 @keyframes hb-aparece { from { opacity: 0; } }
 @keyframes hb-toast-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes hb-toast-out { to { opacity: 0; translate: 0 8px; } }
+@keyframes hb-bump { 0% { opacity: 0; translate: 0 6px; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 -22px; } }
+@keyframes hb-meta { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes hb-meta-bar { 40% { transform: scaleY(1.6); } }

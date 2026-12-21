@@ -148,3 +148,24 @@ describe('ranking opcional: points', () => {
     await assertFails(setDoc(pts('alice'), { ...weekDoc(), points: 23 }));
   });
 });
+
+describe('hábito com quantidade (21/12): nada de quantidade, unidade ou meta em claro', () => {
+  const CLEAR = [{ unit: 'ml' }, { goal: { n: 2000, per: 'dia' } }, { steps: [250, 500] }, { value: 1250 }, { amount: 1.5 }, { u: 'copos' }, { done: 1250, goalN: 2000 }];
+  it('habits, habitWeeks, habitAsk e habitDays recusam esses campos ao lado da cifra', async () => {
+    const refs = [
+      doc(as('alice'), 'users', 'alice', 'habits', HID),
+      doc(as('alice'), 'users', 'alice', 'habitWeeks', WEEK),
+      doc(as('alice'), 'connections', AB, 'habitAsk', 'alice'),
+    ];
+    for (const ref of refs) {
+      await assertSucceeds(setDoc(ref, habit()));
+      for (const extra of CLEAR) await assertFails(setDoc(ref, { ...habit(), ...extra }));
+    }
+    const dayRef = doc(as('alice'), 'connections', AB, 'habitDays', `alice_${WEEK}`);
+    for (const extra of CLEAR) await assertFails(setDoc(dayRef, { ...weekDoc(), ...extra }));
+  });
+  it('a cifra do hábito com meta e 3 botões cabe no limite de sempre (não precisou afrouxar)', async () => {
+    // Degrau habit de 512 B cifrado = 24 nonce + 528 = 552 B → 736 letras base64 + prefixo; o limite da regra continua o mesmo.
+    await assertSucceeds(setDoc(doc(as('alice'), 'users', 'alice', 'habits', HID), { ...habit(), sealed: `v1.AAAAAAAA.${'A'.repeat(736)}` }));
+  });
+});

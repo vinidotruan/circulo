@@ -5,6 +5,7 @@
 import type * as FS from 'firebase/firestore';
 import type { PairKind, VaultKind } from '../e2e/e2e';
 import { addDays, Checkpoint, DayLog, isoWeek, WEEKS_KEPT } from './habit-math';
+import type { HabitGoal } from './habit-amount';
 
 /**
  * O que a aba pega emprestado do FirestoreBackend: banco e cifra, sem chamar a libsodium direto.
@@ -21,7 +22,8 @@ export interface HabitsAccess {
   track<T>(work: Promise<T>): Promise<T>;
 }
 
-export type HabitUnit = 'min' | 'vezes';
+/** 'min', 'vezes', uma das prontas (ml, L, g, kg, km, páginas) ou a escrita pela pessoa (até 12 letras). */
+export type HabitUnit = string;
 
 /** users/{uid}/habits/{id}: só eu leio. */
 export interface Habit {
@@ -32,6 +34,10 @@ export interface Habit {
   unit: HabitUnit;
   /** Valor de costume: o atalho do registro (minutos ou vezes). */
   usual: number;
+  /** Meta opcional por dia ou semana (21/12). Não vai para a dupla. */
+  goal?: HabitGoal;
+  /** Botões de soma, até 3 (ex.: +250 e +500 ml). Sem eles: o jeito antigo (Feito / +1). */
+  steps?: number[];
   createdAt: string;
   /** Feito em dupla com uma conexão. */
   duo?: { with: string; duoId: string };
@@ -49,7 +55,10 @@ export interface DuoEntry {
   duoId: string;
   emoji: string;
   name: string;
-  unit: HabitUnit;
+  /** Só 'min' ou 'vezes' (o app antigo recusa outra coisa). A unidade de quantidade vai em `u`. */
+  unit: 'min' | 'vezes';
+  /** Unidade de quantidade (ml, kg, a escrita...). Sem meta: a meta não vai para a dupla. */
+  u?: string;
   /** Dia (AAAA-MM-DD) em que a dupla começou. */
   since: string;
   state: DuoState;
@@ -71,6 +80,26 @@ export function myDuoPaths(connId: string, uid: string, today: string): string[]
 /** As semanas que ainda podem existir no banco (TTL de 35 dias, mais uma de folga), da mais nova pra mais antiga. */
 export function recentWeeks(today: string, count = WEEKS_KEPT + 1): string[] {
   return Array.from({ length: count }, (_, i) => isoWeek(addDays(today, -7 * i)));
+}
+
+/**
+ * Quantas linhas cabem no pedido de dupla (degrau de 2048 B) no pior caso: nome de 24 emojis + unidade de 12 + marco.
+ * Conta também as recusadas (revisão da Segurança, 21/12); teste em habit-amount.spec.
+ */
+export const MAX_ASK_ENTRIES = 6;
+
+/**
+ * Cabe mais uma linha na lista? Abre espaço tirando as recusadas mais antigas (a outra pessoa já viu o "agora não").
+ * Devolve a lista com espaço, ou null se só tem duplas valendo.
+ */
+export function roomForOneMore(list: readonly DuoEntry[]): DuoEntry[] | null {
+  const out = [...list];
+  while (out.length >= MAX_ASK_ENTRIES) {
+    const i = out.findIndex((e) => e.state === 'recusado');
+    if (i < 0) return null;
+    out.splice(i, 1);
+  }
+  return out;
 }
 
 /** Id ao acaso de 22 letras (128 bits), no formato que a regra aceita. */
