@@ -103,8 +103,18 @@ import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
       </form>
 
       <footer class="foot">
-        <button type="button" class="theme" (click)="theme.toggle()">
-          Tema: {{ theme.label() }}
+        <button type="button" class="theme mode" (click)="theme.toggle()"
+          [attr.aria-label]="theme.dark() ? 'Usar tema claro' : 'Usar tema escuro'" [title]="theme.dark() ? 'Usar tema claro' : 'Usar tema escuro'">
+          @if (theme.dark()) {
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4.2" />
+              <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+            </svg>
+          }
         </button>
         <a class="theme" [href]="privacyUrl" target="_blank" rel="noopener">Segurança e privacidade</a>
       </footer>
@@ -196,6 +206,8 @@ import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
       display: inline-flex; align-items: center; min-height: var(--mm-touch); padding: 0 var(--mm-space-4); border-radius: var(--mm-radius-pill);
       background: transparent; border: 0; color: var(--mm-text-muted); font: inherit; font-size: var(--mm-text-sm); cursor: pointer;
     }
+    .theme.mode { width: var(--mm-touch); padding: 0; justify-content: center; }
+    .theme.mode:focus-visible { outline: 2px solid var(--mm-primary, currentColor); outline-offset: 2px; }
     .spinner {
       width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
       animation: spin 0.7s linear infinite;

@@ -38,7 +38,7 @@ describe('LoginPage: trava dos 18 anos', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: KeysService, useValue: { state: () => 'ready', whenReady: async () => 'ready', backHere: async () => undefined } },
-        { provide: ThemeService, useValue: { toggle: () => {}, label: () => 'Claro' } },
+        { provide: ThemeService, useValue: { toggle: () => {}, dark: () => false } },
         { provide: Router, useValue: { url: '/', parseUrl: () => ({ queryParams: {} }), navigateByUrl: vi.fn().mockResolvedValue(true) } },
       ],
     });
@@ -46,6 +46,13 @@ describe('LoginPage: trava dos 18 anos', () => {
     el = fixture.nativeElement;
     fixture.detectChanges();
     await modo(1);
+  });
+
+  it('tema: botão com ícone e nome acessível, sem rótulo de depuração', () => {
+    const b = q<HTMLButtonElement>('.foot button.mode')!;
+    expect(b.getAttribute('aria-label')).toBe('Usar tema escuro');
+    expect(b.querySelector('svg')).not.toBeNull();
+    expect(el.textContent).not.toMatch(/Tema:/);
   });
 
   it('só aparece em Criar conta e começa desmarcada', async () => {
@@ -139,7 +146,7 @@ describe('LoginPage: chegou por um convite', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: KeysService, useValue: { state: () => 'ready', whenReady: async () => 'ready', backHere: async () => undefined } },
-        { provide: ThemeService, useValue: { toggle: () => {}, label: () => 'Claro' } },
+        { provide: ThemeService, useValue: { toggle: () => {}, dark: () => false } },
       ],
     });
   });

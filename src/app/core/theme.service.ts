@@ -38,10 +38,7 @@ export class ThemeService {
   private readonly doc = inject(DOCUMENT);
   readonly themes = THEMES;
   readonly theme = signal<Theme>(savedTheme() ?? this.systemTheme());
-  readonly label = computed(() => {
-    const t = themeDef(this.theme());
-    return `${t.label} (${t.dark ? 'escuro' : 'claro'})`;
-  });
+  readonly dark = computed(() => !!themeDef(this.theme()).dark);
 
   constructor() {
     effect(() => {
