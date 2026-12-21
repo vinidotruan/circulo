@@ -488,12 +488,20 @@ export class HabitosPage implements OnInit, OnDestroy {
     this.celebrateTimer = setTimeout(() => this.justDone.set(''), 900);
     const sums = !!c.habit.steps?.length || c.habit.unit === 'vezes';
     if (c.habit.steps?.length) this.bump(c.habit.id, `+${this.amount(c.habit, add)}`);
-    await this.run(async () => {
-      const value = sums ? addAmount(c.today, add) : add;
-      const before = await this.habits.log(c.habit.id, value);
-      const met = this.checkMet(c);
+    // Toques seguidos não esperam a rede nem se perdem (smoke em prod 21/12: 2º "+500" sumia com o
+    // "busy"). Soma sobre o total mais novo; a tela muda na hora e o serviço grava em fila.
+    const now = this.habits.cards().find((x) => x.habit.id === c.habit.id) ?? c;
+    const value = sums ? addAmount(now.today, add) : add;
+    this.error.set('');
+    const saving = this.habits.log(c.habit.id, value);
+    const met = this.checkMet(now);
+    try {
+      const before = await saving;
       this.showUndo(c.habit, before, value, met);
-    });
+    } catch (e) {
+      console.warn('[hábitos]', e);
+      this.error.set('Não deu certo agora. Tenta de novo?');
+    }
   }
 
   protected openSheet(c: HabitCard): void {

@@ -382,16 +382,24 @@ export class HabitsService {
     else delete dayLog[habitId];
     const next: HabitWeek = { logs: pruneWeek({ ...cur.logs, [day]: dayLog }, new Set(this.habits().map((h) => h.id))) };
     this.weeks.update((w) => ({ ...w, [week]: next }));
-    try {
-      await store.saveWeek(week, next);
+    // Em fila: cada gravação sai depois da anterior e leva o estado mais novo da semana,
+    // então toques seguidos não se atropelam nem voltam um valor velho.
+    const save = this.saving.then(async () => {
+      await store.saveWeek(week, this.weeks()[week] ?? next);
       const h = this.habits().find((x) => x.id === habitId);
       if (h?.duo && store.duo) await this.publishDays(store, h.duo.with, day);
+    });
+    this.saving = save.catch(() => undefined);
+    try {
+      await save;
     } catch (e) {
-      this.weeks.update((w) => ({ ...w, [week]: cur }));
+      // Só desfaz se nada mudou depois; senão a próxima gravação da fila já leva tudo.
+      if (this.weeks()[week] === next) this.weeks.update((w) => ({ ...w, [week]: cur }));
       throw e;
     }
     return before;
   }
+  private saving: Promise<unknown> = Promise.resolve();
 
   /** Os 7 bits de cada dupla com essa pessoa, na semana do dia. Só o "fez ou não": nem o valor, nem o nome. */
   private async publishDays(store: HabitStore, other: string, day: string): Promise<void> {
