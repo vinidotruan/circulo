@@ -4,7 +4,7 @@
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { deleteDoc, doc, Firestore, getDoc, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+import { deleteDoc, doc, Firestore, getDoc, serverTimestamp, setDoc, Timestamp, writeBatch } from '../src/app/core/fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 const S = `v1.AAAAAAAA.${'A'.repeat(200)}`;

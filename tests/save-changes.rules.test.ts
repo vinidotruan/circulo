@@ -5,7 +5,7 @@
  */
 import { initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { disableNetwork, doc, enableNetwork, Firestore, getDoc, setDoc, Timestamp } from 'firebase/firestore';
+import { disableNetwork, doc, enableNetwork, Firestore, getDoc, setDoc, Timestamp } from '../src/app/core/fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ db: null as unknown, held: [] as string[] }));
@@ -68,7 +68,7 @@ async function saved(part: Part): Promise<{ values: Record<string, unknown>; cha
 /** Abre o app como Alice, com estas partes dela ainda sem chegar. */
 async function open(held: readonly Part[] = []): Promise<void> {
   h.held = held.map((p) => `${CONN}/${p}/alice`);
-  db = env.authenticatedContext('alice', { email: 'alice@usuarios.circulo.app' }).firestore() as unknown as Firestore;
+  db = env.authenticatedContext('alice', { email: 'alice@usuarios.moodometro.app' }).firestore() as unknown as Firestore;
   h.db = db;
   b = new FirestoreBackend();
   await b.start({ uid: 'alice', name: 'Alice', username: 'alice' }, await account('alice'));

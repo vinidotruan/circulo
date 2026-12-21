@@ -7,11 +7,11 @@ import { AuthBackend, AuthError, AuthUser, checkNewAccount, normalizeUsername, W
 /**
  * Login real via Firebase Authentication com usuário e senha.
  * O Firebase só tem e-mail + senha, então o usuário vira um e-mail sintético
- * (`mari@usuarios.circulo.app`): o próprio Firebase garante que ele é único.
+ * (`mari@usuarios.moodometro.app`): o próprio Firebase garante que ele é único.
  * No console: Authentication → Sign-in method → ative "E-mail/senha".
  * O SDK é carregado sob demanda: no modo demo ele nem é baixado.
  */
-const DOMAIN = 'usuarios.circulo.app';
+const DOMAIN = 'usuarios.moodometro.app';
 const toEmail = (username: string) => `${username}@${DOMAIN}`;
 
 export class FirebaseAuthBackend implements AuthBackend {
@@ -105,7 +105,7 @@ export class FirebaseAuthBackend implements AuthBackend {
 
   private mapError(e: unknown): AuthError {
     const code = (e as { code?: string }).code ?? '';
-    if (code === 'auth/email-already-in-use') return new AuthError('Esse usuário já existe. Escolhe outro?', 'username-taken');
+    if (code === 'auth/email-already-in-use') return new AuthError('Esse usuário já existe. Se é seu (do Círculo ou do Moodômetro), toque em Entrar.', 'username-taken');
     if (code === 'auth/weak-password') return new AuthError(WEAK_PASSWORD, 'weak-password');
     if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
       return new AuthError('Usuário ou senha incorretos.', 'wrong-credentials');

@@ -16,8 +16,8 @@ import { DataService } from '../core/data.service';
   template: `
     <main class="mm-page wrap">
       @if (done()) {
-        <h1 class="mm-h1">Conta excluída</h1>
-        <p role="status">Seu login e seus dados no Círculo foram apagados.</p>
+        <h1 class="mm-h1">Dados do Círculo apagados</h1>
+        <p role="status">Seus dados no Círculo foram apagados. O login continua, porque é o mesmo do Moodômetro.</p>
         <a routerLink="/entrar">Ir pra tela inicial</a>
       } @else {
         <div style="display:flex;align-items:center;gap:12px">
@@ -26,13 +26,12 @@ import { DataService } from '../core/data.service';
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </a>
           }
-          <h1 class="mm-h1">Excluir conta do Círculo</h1>
+          <h1 class="mm-h1">Apagar seus dados do Círculo</h1>
         </div>
 
         <section>
           <h2 class="mm-h2">O que é apagado na hora</h2>
           <ul>
-            <li>Seu login e seu @ (que fica livre pra outra pessoa usar)</li>
             <li>Seus hábitos e os dias registrados, inclusive os que a dupla via</li>
             <li>Seu nome de exibição e sua foto de perfil</li>
             <li>Suas conexões, pedidos, convites e bloqueios</li>
@@ -42,6 +41,7 @@ import { DataService } from '../core/data.service';
           <ul>
             <li>Denúncias que você fez ou recebeu, trancadas: só a moderação abre</li>
             <li>Seu nome na lista de quem bloqueou você, que só essa pessoa abre</li>
+            <li>Seu login (usuário e senha), que é o mesmo do Moodômetro. Para apagar o login, use "Excluir conta" no Moodômetro</li>
           </ul>
         </section>
 
@@ -64,11 +64,11 @@ import { DataService } from '../core/data.service';
               <input #senha class="mm-input" type="password" autocomplete="current-password" maxlength="64" required [disabled]="busy()" />
             </label>
             <p class="err" role="alert">{{ error() }}</p>
-            <mm-button type="submit" size="lg" [block]="true" [loading]="busy()">Excluir minha conta pra sempre</mm-button>
+            <mm-button type="submit" size="lg" [block]="true" [loading]="busy()">Apagar meus dados do Círculo</mm-button>
           </form>
         } @else {
-          <p>Entre na conta que você quer excluir. Dá pra fazer por aqui mesmo, sem o aplicativo.</p>
-          <a routerLink="/entrar" [queryParams]="{ volta: '/excluir-conta' }">Entrar pra excluir a conta</a>
+          <p>Entre na conta cujos dados você quer apagar. Dá pra fazer por aqui mesmo, sem o aplicativo.</p>
+          <a routerLink="/entrar" [queryParams]="{ volta: '/excluir-conta' }">Entrar pra apagar os dados</a>
         }
       }
     </main>
@@ -105,7 +105,7 @@ export class ExcluirContaPage {
       this.done.set(true);
     } catch (e) {
       console.warn('[conta] excluir', e);
-      this.error.set(e instanceof AuthError ? e.message : 'Não deu pra excluir tudo agora. Confere a internet e tenta de novo.');
+      this.error.set(e instanceof AuthError ? e.message : 'Não deu pra apagar tudo agora. Confere a internet e tenta de novo.');
     } finally {
       this.busy.set(false);
     }

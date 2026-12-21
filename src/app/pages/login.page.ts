@@ -41,6 +41,7 @@ import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
           <button type="button" [attr.aria-pressed]="mode() === 'entrar'" [attr.data-haptic]="mode() === 'entrar' ? null : ''" (click)="setMode('entrar')">Entrar</button>
           <button type="button" [attr.aria-pressed]="mode() === 'criar'" [attr.data-haptic]="mode() === 'criar' ? null : ''" (click)="setMode('criar')">Criar conta</button>
         </div>
+        @if (!auth.isDemo) { <p class="same">Uma conta só pro Círculo e o Moodômetro: quem já tem conta lá entra com o mesmo usuário e senha.</p> }
 
         <label class="field">
           <span>Usuário</span>
@@ -189,6 +190,7 @@ import { MascoteComponent } from '../../lib/ui/mascote/mascote.component';
       display: block; width: 100%; min-height: var(--mm-touch); padding: var(--mm-space-2) 0; border: 0; background: transparent;
       color: inherit; font: inherit; text-align: left; cursor: pointer;
     }
+    .same { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--mm-text-muted); text-align: center; }
     .foot { display: flex; flex-direction: column; align-items: center; margin-top: auto; }
     .theme {
       display: inline-flex; align-items: center; min-height: var(--mm-touch); padding: 0 var(--mm-space-4); border-radius: var(--mm-radius-pill);

@@ -84,7 +84,7 @@ import { ToastService } from '../core/toast.service';
         }
         <mm-button variant="secondary" size="lg" [block]="true" [loading]="leaving()" (click)="signOut()">Sair</mm-button>
         <a class="delete calm" [href]="privacyUrl" target="_blank" rel="noopener">Segurança e privacidade</a>
-        <a class="delete" routerLink="/excluir-conta">Excluir conta</a>
+        <a class="delete" routerLink="/excluir-conta">Apagar dados do Círculo</a>
       </div>
     </div>
   `,

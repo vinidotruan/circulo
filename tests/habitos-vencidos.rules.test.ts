@@ -4,7 +4,7 @@
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, Firestore, getDocs, limit, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, Firestore, getDocs, limit, query, serverTimestamp, setDoc, Timestamp, where } from '../src/app/core/fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const AB = 'alice_bob';

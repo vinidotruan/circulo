@@ -14,17 +14,22 @@ describe('ambientes do Círculo', () => {
       expect(checkProject(env)).toBe(env);
     });
   }
-  for (const [nome, env, projeto] of [['staging', staging, 'circulo-habitos-stg'], ['produção', prod, 'circulo-habitos-prod']] as const) {
-    it(`${nome}: projeto próprio, sem emulador, sem contas demo nem código fixo`, () => {
-      expect(env.firebase?.projectId).toBe(projeto);
-      expect(env.useEmulators).toBe(false);
-      expect(env.emulatorHost).toBeUndefined();
-      expect(env.demoAccounts).toBeUndefined();
-      expect(env.testRecoveryCode).toBeUndefined();
-      expect(JSON.stringify(env)).not.toMatch(/moodometro|localhost/i);
-      expect(checkProject(env)).toBe(env);
-    });
-  }
+  it('staging: projeto moodometro-staging (conta única), sem emulador, sem contas demo nem código fixo', () => {
+    expect(staging.firebase?.projectId).toBe('moodometro-staging');
+    expect(staging.useEmulators).toBe(false);
+    expect(staging.emulatorHost).toBeUndefined();
+    expect(staging.demoAccounts).toBeUndefined();
+    expect(staging.testRecoveryCode).toBeUndefined();
+    expect(JSON.stringify(staging)).not.toMatch(/localhost|demo-/i);
+    expect(checkProject(staging)).toBe(staging);
+  });
+  // A config de produção só troca pro moodometro-alpha com o ok do Ruan; aqui vale a regra, com config de exemplo.
+  it('produção: só moodometro-alpha, com o authDomain dele', () => {
+    const alpha = { ...prod, firebase: { ...prod.firebase!, projectId: 'moodometro-alpha', authDomain: 'moodometro-alpha.firebaseapp.com' } };
+    expect(checkProject(alpha)).toBe(alpha);
+    expect(prod.useEmulators).toBe(false);
+    expect(prod.testRecoveryCode).toBeUndefined();
+  });
   it('a trava recusa projeto desconhecido, mistura de emulador e Moodômetro', () => {
     const fb = emuladores.firebase!;
     expect(() => checkProject({ ...emuladores, firebase: { ...fb, projectId: 'circulo-prod' } })).toThrow();
@@ -33,7 +38,11 @@ describe('ambientes do Círculo', () => {
     expect(() => checkProject({ ...prod, demoAccounts: emuladores.demoAccounts })).toThrow();
     expect(() => checkProject({ ...prod, testRecoveryCode: 'X' })).toThrow();
     expect(() => checkProject({ ...prod, firebase: { ...prod.firebase!, projectId: 'moodometro-x' } })).toThrow();
-    expect(() => checkProject({ ...prod, firebase: { ...prod.firebase!, authDomain: 'moodometro.web.app' } })).toThrow();
+    expect(() => checkProject({ ...staging, firebase: { ...staging.firebase!, authDomain: 'moodometro.web.app' } })).toThrow();
+    // Os projetos antigos do Círculo não têm mais banco do app: só o site.
+    for (const old of ['circulo-habitos-stg', 'circulo-habitos-prod']) {
+      expect(() => checkProject({ ...staging, firebase: { ...staging.firebase!, projectId: old, authDomain: `${old}.firebaseapp.com` } })).toThrow();
+    }
   });
 });
 

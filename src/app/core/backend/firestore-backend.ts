@@ -16,6 +16,7 @@ import { MINE, NO_DATE, Photos } from '../e2e/photos';
 import { ASK_MAX, isInviteContact } from '../e2e/shapes';
 import { eraseLocalFirestore, firestore } from '../firebase';
 import { IdbShelf, type Shelf } from '../photo-shelf';
+import { rel } from '../caminho';
 import { storage } from '../storage';
 import { isProfileDoc, isProfilePhoto } from './profile-photo';
 import {
@@ -558,7 +559,7 @@ export class FirestoreBackend implements Backend {
     Object.keys(START_ANSWERS).forEach((k) => this.waitFor(k));
 
     const session = this.session;
-    const [sdk, db, e2e] = await Promise.all([import('firebase/firestore'), firestore(), loadCrypto()]);
+    const [sdk, db, e2e] = await Promise.all([import('../fs'), firestore(), loadCrypto()]);
     // Saiu da conta enquanto o banco abria.
     if (this.session !== session) return;
     this.sdk = sdk;
@@ -615,13 +616,13 @@ export class FirestoreBackend implements Backend {
           // Foto de perfil do formato antigo, aberta e lida por quem estava conectado: vai pro aparelho e sai do banco.
           if (isProfileDoc(d.id)) {
             oldFace = isProfilePhoto(open) ? open : null;
-            this.whenPlain(d.ref.path, true, () => this.sealOldFace(open, d.ref));
+            this.whenPlain(rel(d.ref.path), true, () => this.sealOldFace(open, d.ref));
             return [];
           }
           // No formato antigo o documento levava o nome do humor. No novo, o nome vai cifrado, junto com o hash da foto.
-          this.whenPlain(d.ref.path, !!open, () => this.sealMoodPhoto(d.id as Mood, open!, d.ref));
+          this.whenPlain(rel(d.ref.path), !!open, () => this.sealMoodPhoto(d.id as Mood, open!, d.ref));
           if (open) return [[d.id, { open }]];
-          const own = this.openMine<MoodPhoto>('moodPhoto', d.ref.path, sealed);
+          const own = this.openMine<MoodPhoto>('moodPhoto', rel(d.ref.path), sealed);
           return own ? [[own.mood, { pic: own.pic }]] : [];
         })));
         this.oldFace.set(oldFace);
@@ -973,7 +974,7 @@ export class FirestoreBackend implements Backend {
         const prefix = `connections/${id}/faces/`;
         this.faceDocs.update((f) => ({
           ...Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith(prefix))),
-          ...Object.fromEntries(snap.docs.map((d) => [d.ref.path, { sealed: d.data()['sealed'], commit: d.data()['commit'] } as Reportable])),
+          ...Object.fromEntries(snap.docs.map((d) => [rel(d.ref.path), { sealed: d.data()['sealed'], commit: d.data()['commit'] } as Reportable])),
         }));
         if (!snap.metadata.fromCache) this.confirmed.add(`${id}/faces`);
         this.maintainSoon();
@@ -1166,7 +1167,7 @@ export class FirestoreBackend implements Backend {
       WITH_METADATA,
       (snap) => {
         // Recado recém-postado ainda sem a hora do servidor: usa a estimativa local.
-        const docs = snap.docs.map((d) => ({ ref: d.ref, note: { id: d.id, path: d.ref.path, friend, data: d.data({ serverTimestamps: 'estimate' }) as MuralDoc } }));
+        const docs = snap.docs.map((d) => ({ ref: d.ref, note: { id: d.id, path: rel(d.ref.path), friend, data: d.data({ serverTimestamps: 'estimate' }) as MuralDoc } }));
         into.update((m) => ({ ...m, [other]: docs.map(({ note }) => note) }));
         if (isAnswer(snap)) this.answer(key);
         if (!snap.metadata.fromCache) this.confirmed.add(key);
@@ -1338,14 +1339,14 @@ export class FirestoreBackend implements Backend {
       }
       const posts = (await Promise.all([false, true].map((friend) => getDocsFromServer(query(this.muralCol(connId, friend), where('author', '==', author)))))).flatMap((p) => p.docs);
       const openOld = (path: string, d?: MuralDoc) => (d?.sealed ? this.contacts.openOld<MuralValue>(personId, 'mural', path, d.sealed, d.commit) : undefined);
-      const old = posts.filter((d) => openOld(d.ref.path, d.data() as MuralDoc)).map((d) => d.ref);
+      const old = posts.filter((d) => openOld(rel(d.ref.path), d.data() as MuralDoc)).map((d) => d.ref);
       for (let i = 0; i < old.length; i += POST_BATCH_MAX) {
         await this.track(runTransaction(this.db, async (tx) => {
           const read = await Promise.all(old.slice(i, i + POST_BATCH_MAX).map((ref) => tx.get(ref)));
           if (!current()) return;
           for (const s of read) {
-            const value = openOld(s.ref.path, s.data() as MuralDoc | undefined);
-            if (value) tx.update(s.ref, { ...pair.sealReportable('mural', s.ref.path, value) });
+            const value = openOld(rel(s.ref.path), s.data() as MuralDoc | undefined);
+            if (value) tx.update(s.ref, { ...pair.sealReportable('mural', rel(s.ref.path), value) });
           }
         }));
       }
@@ -1582,7 +1583,7 @@ export class FirestoreBackend implements Backend {
         const data = d.data() as MuralDoc;
         const at = data.createdAt?.toMillis() ?? Infinity;
         if (at >= cutoff) continue;
-        const value = data.sealed ? this.contacts.open<MuralValue>(this.contacts.pair(other), 'mural', { path: d.ref.path, author: data.author }, data.sealed, data.commit) : plainPost(data);
+        const value = data.sealed ? this.contacts.open<MuralValue>(this.contacts.pair(other), 'mural', { path: rel(d.ref.path), author: data.author }, data.sealed, data.commit) : plainPost(data);
         if (value?.drawing) found.push({ ref: d.ref, at });
         if (!value) stuck = true;
         if (!stuck) checked = at;
@@ -1617,19 +1618,11 @@ export class FirestoreBackend implements Backend {
   /** O que é antigo e não aparece na tela: recados que passam da página ou de conexão desfeita, e a parte do casal que está fechada. */
   private async sealOldPosts(): Promise<void> {
     if (storage.get(convertedKey(this.uid), false) || !this.keysKnown() || !this.once('recados antigos')) return;
-    const { doc, collectionGroup, query, where, getDocsFromServer, runTransaction } = this.sdk;
-    const posts = await getDocsFromServer(query(collectionGroup(this.db, 'mural'), where('author', '==', this.uid)));
+    // Sem a busca de recados por autor em todo o banco: no banco do Moodômetro ela pegaria os recados de lá.
+    // O Círculo começou do zero dentro de `apps/circulo`, então não há recado antigo em claro pra cifrar.
+    const { doc, runTransaction } = this.sdk;
     const conns = this.connections();
-    await this.deleteAll(posts.docs.filter((d) => !conns[d.ref.path.split('/')[1]]).map((d) => d.ref));
     let left = false;
-    for (const d of posts.docs) {
-      const data = d.data() as MuralDoc;
-      if (data.sealed || !conns[d.ref.path.split('/')[1]]) continue;
-      // Não manda a foto: é recado que não aparece mais na tela. Se um dia precisar, o aparelho dela pede.
-      // O par pode ter apagado agora mesmo (desenho vencido): um recado que falha não segura os outros.
-      const done = await this.sealPost(d.ref, d.ref.path, data, false)?.catch((e) => console.warn('[cifra] recado antigo', e));
-      if (!done) left = true;
-    }
     // Saiu da conta no meio: para aqui, sem montar caminho com outro (ou nenhum) uid.
     const session = this.session;
     for (const id of Object.keys(conns)) {
@@ -1665,7 +1658,7 @@ export class FirestoreBackend implements Backend {
       const d = s.data();
       if (d && isSealed(d['sealed'] ?? d['mine']) && opens(d) === undefined) gone.push(s.ref);
     };
-    const own = (kind: VaultKind) => (s: FS.DocumentSnapshot) => check(s, (d) => this.openMine(kind, s.ref.path, d['mine'] ?? d['sealed']));
+    const own = (kind: VaultKind) => (s: FS.DocumentSnapshot) => check(s, (d) => this.openMine(kind, rel(s.ref.path), d['mine'] ?? d['sealed']));
     const [profile, status, photos, keys, invites, conns] = await Promise.all([
       getDocFromServer(doc(db, 'users', uid)), getDocFromServer(doc(db, 'statuses', uid)), all('users', uid, 'moodPhotos'), all('users', uid, 'keys'),
       getDocsFromServer(query(collection(db, 'invites'), where('from', '==', uid))),
@@ -1682,7 +1675,7 @@ export class FirestoreBackend implements Backend {
       const key = (await getDoc(doc(db, 'publicKeys', other))).data()?.['key'] as string | undefined;
       const pair = key ? this.contacts.pairWith(other, key) : null;
       const opens = (kind: PairKind) => (s: FS.DocumentSnapshot) =>
-        check(s, (d) => this.contacts.open(pair, kind, { path: s.ref.path, author: uid }, d['sealed'], d['commit']));
+        check(s, (d) => this.contacts.open(pair, kind, { path: rel(s.ref.path), author: uid }, d['sealed'], d['commit']));
       for (const kind of ['names', 'faces', 'mood', 'wants', 'intimate', 'facts'] as const) {
         const ref = doc(db, 'connections', c.id, kind, uid);
         opens(kind === 'names' ? 'name' : kind === 'faces' ? 'face' : kind)(await getDocFromServer(ref));
@@ -1785,7 +1778,7 @@ export class FirestoreBackend implements Backend {
     }
     const read = async (id: string) => {
       const s = await this.sdk.getDoc(this.moodPhotoRef(id)).catch(() => null);
-      return { path: s?.ref.path ?? '', data: s?.data() };
+      return { path: rel(s?.ref.path ?? ''), data: s?.data() };
     };
     const [now, old] = await Promise.all([read(this.moodPhotoId(mood)), read(mood)]);
     const open = old.data?.['photo'] as string | undefined;
@@ -1799,7 +1792,7 @@ export class FirestoreBackend implements Backend {
   private async writeMoodPhoto(mood: Mood, pic: string | null, old = this.moodPhotoRef(mood)): Promise<void> {
     const batch = this.sdk.writeBatch(this.db);
     const ref = this.moodPhotoRef(this.moodPhotoId(mood));
-    if (pic) batch.set(ref, { sealed: this.sealMine('moodPhoto', ref.path, { mood, pic } satisfies MoodPhoto), updatedAt: this.sdk.serverTimestamp() });
+    if (pic) batch.set(ref, { sealed: this.sealMine('moodPhoto', rel(ref.path), { mood, pic } satisfies MoodPhoto), updatedAt: this.sdk.serverTimestamp() });
     else batch.delete(ref);
     batch.delete(old);
     await this.track(batch.commit());
@@ -1853,7 +1846,7 @@ export class FirestoreBackend implements Backend {
 
   private passOn(batch: FS.WriteBatch, connId: string, pair: Pair, pic: string, photo: string): void {
     const ref = this.passingRef(connId, pic);
-    batch.set(ref, { author: this.uid, sealed: pair.seal('photo', ref.path, { photo }), createdAt: this.sdk.serverTimestamp(), expireAt: this.expireAt(PASSING_MS) });
+    batch.set(ref, { author: this.uid, sealed: pair.seal('photo', rel(ref.path), { photo }), createdAt: this.sdk.serverTimestamp(), expireAt: this.expireAt(PASSING_MS) });
   }
 
   /** Só com a chave atual. undefined: não abre, ou não é uma foto. */
@@ -1953,7 +1946,7 @@ export class FirestoreBackend implements Backend {
       const old = !!mine?.data.updatedAt && mine.data.updatedAt.toMillis() < now - ASK_RENEW_MS;
       if (!old && asked.length === wanted.length && asked.every((pic, i) => pic === wanted[i])) continue;
       if (!this.once(`pedido/${connId}/${now - (now % ASK_RENEW_MS)}/${wanted.join()}`)) continue;
-      await this.track(setDoc(ref, { author: this.uid, sealed: pair.seal('asks', ref.path, wanted), updatedAt: serverTimestamp() } satisfies Record<keyof AskDoc, unknown>));
+      await this.track(setDoc(ref, { author: this.uid, sealed: pair.seal('asks', rel(ref.path), wanted), updatedAt: serverTimestamp() } satisfies Record<keyof AskDoc, unknown>));
     }
   }
 
@@ -2245,7 +2238,7 @@ export class FirestoreBackend implements Backend {
     const value: MuralValue = { text: clean, ...(kept ? { pic: kept.hash } : {}), ...(emo ? { emoji: emo } : {}), ...(art ? { drawing: art } : {}) };
     const batch = writeBatch(this.db);
     // Só o desenho vence: texto e foto ficam até alguém apagar.
-    batch.set(ref, { author: this.uid, ...pair.sealReportable('mural', ref.path, value), createdAt: serverTimestamp(), ...(art ? { expireAt: this.expireAt(DRAWING_LIFE_MS) } : {}) });
+    batch.set(ref, { author: this.uid, ...pair.sealReportable('mural', rel(ref.path), value), createdAt: serverTimestamp(), ...(art ? { expireAt: this.expireAt(DRAWING_LIFE_MS) } : {}) });
     // Juntos: o recado nunca chega sem a foto dele ter saído daqui.
     if (kept) this.passOn(batch, connId, pair, kept.hash, pic!);
     const sent = this.track(batch.commit());
@@ -2265,9 +2258,9 @@ export class FirestoreBackend implements Backend {
   async reactToMuralPost(personId: string, postId: string, emoji: string | null): Promise<void> {
     const { updateDoc, deleteField } = this.sdk;
     const ref = this.noteRef(personId, postId);
-    const commit = this.notes(personId).find((n) => n.path === ref.path)?.data.commit;
+    const commit = this.notes(personId).find((n) => n.path === rel(ref.path))?.data.commit;
     await this.track(updateDoc(ref, {
-      reaction: isMuralEmoji(emoji) ? this.writable(personId).seal('reaction', reactionPath(ref.path, commit), emoji) : deleteField(),
+      reaction: isMuralEmoji(emoji) ? this.writable(personId).seal('reaction', reactionPath(rel(ref.path), commit), emoji) : deleteField(),
     }));
   }
 
@@ -2277,7 +2270,7 @@ export class FirestoreBackend implements Backend {
     const notes = this.notes(personId);
     const picOf = (n: Note) => this.openPost(personId, n)?.pic;
     const ref = this.noteRef(personId, postId);
-    const post = notes.find((n) => n.path === ref.path);
+    const post = notes.find((n) => n.path === rel(ref.path));
     const pic = post && picOf(post);
     const batch = writeBatch(this.db);
     batch.delete(ref);
@@ -2617,7 +2610,7 @@ export class FirestoreBackend implements Backend {
     const { doc, collection, addDoc, getDoc, serverTimestamp } = this.sdk;
     const connId = pairId(this.uid, r.personId);
     const conn = `connections/${connId}`;
-    const path = r.postId ? this.noteRef(r.personId, r.postId).path : `${conn}/mood/${r.personId}`;
+    const path = r.postId ? rel(this.noteRef(r.personId, r.postId).path) : `${conn}/mood/${r.personId}`;
     const s = await getDoc(doc(this.db, path)).catch(() => null);
     const d = s?.data();
     if (r.postId && !d) throw new UserError('Esse recado já foi apagado. Dá pra denunciar a pessoa.');
@@ -2676,16 +2669,15 @@ export class FirestoreBackend implements Backend {
   async deleteMyData({ uid, username }: AuthUser): Promise<void> {
     // Para de escutar antes, pra tela não reagir a cada pedaço que some. O uid volta só pra usar os helpers.
     this.stop();
-    [this.sdk, this.db] = await Promise.all([import('firebase/firestore'), firestore()]);
+    [this.sdk, this.db] = await Promise.all([import('../fs'), firestore()]);
     this.uid = uid;
-    const { doc, collection, collectionGroup, query, where, getDocFromServer, getDocsFromServer } = this.sdk;
+    const { doc, collection, query, where, getDocFromServer, getDocsFromServer } = this.sdk;
     const db = this.db;
     const mine = (name: string, field: string) => getDocsFromServer(query(collection(db, name), where(field, '==', uid)));
     const inside = (name: string) => getDocsFromServer(collection(db, 'users', uid, name));
     try {
-      // Os recados primeiro: inclui os de conexões que a outra pessoa já desfez.
+      // Sem busca por autor em todo o banco (pegaria os do Moodômetro): os recados, fotos e pedidos de cada conexão saem no leave().
       const found = await Promise.all([
-        ...['mural', 'passing', 'asks'].map((name) => getDocsFromServer(query(collectionGroup(db, name), where('author', '==', uid)))),
         mine('requests', 'from'), mine('requests', 'to'), mine('invites', 'from'), inside('blocks'), inside('moodPhotos'), inside('keys'), inside('habits'), inside('habitWeeks'),
       ]);
       await this.deleteAll(found.flatMap((s) => s.docs.map((d) => d.ref)));

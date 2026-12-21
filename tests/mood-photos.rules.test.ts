@@ -4,7 +4,7 @@
  */
 import { initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, doc, Firestore, getDoc, getDocs, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, doc, Firestore, getDoc, getDocs, setDoc, Timestamp } from '../src/app/core/fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ db: null as unknown, held: [] as string[], config: {} as { moderationKey?: string } }));
@@ -47,7 +47,7 @@ const until = (check: () => void) => vi.waitFor(check, { timeout: 5000, interval
 
 async function open(uid: string, held: string[] = []): Promise<FirestoreBackend> {
   h.held = held;
-  h.db = env.authenticatedContext(uid, { email: `${uid}@usuarios.circulo.app` }).firestore();
+  h.db = env.authenticatedContext(uid, { email: `${uid}@usuarios.moodometro.app` }).firestore();
   const b = new FirestoreBackend((shelves[uid] ??= new MemoryShelf()));
   opened.push(b);
   await b.start({ uid, name: uid, username: uid }, await account(uid));

@@ -200,7 +200,11 @@ export class DataService {
   unblockPerson = (personId: string) => this.backend.unblockPerson(personId);
   report = (input: ReportInput) => this.backend.report(input);
 
-  /** Confere a senha, apaga os dados e só então o login (sem o login, as regras não deixariam apagar). */
+  /**
+   * Confere a senha, apaga os dados do Círculo e sai. O login fica: é o mesmo do Moodômetro (conta única), e apagar
+   * aqui levaria a conta de lá junto. Quem quer apagar o login usa "Excluir conta" no Moodômetro.
+   * Na demo (sem Moodômetro), o login de mentira sai junto, como antes.
+   */
   async deleteAccount(password: string): Promise<void> {
     const user = this.auth.user();
     if (!user) return;
@@ -209,7 +213,8 @@ export class DataService {
     try {
       await this.backend.deleteMyData(user);
       storage.remove(localHabitsKey(user.uid));
-      await this.auth.deleteUser();
+      if (isFirebaseMode) await this.auth.signOut();
+      else await this.auth.deleteUser();
     } catch (e) {
       // Parou no meio: religa o app, e dá pra tentar de novo.
       this.startedFor = null;

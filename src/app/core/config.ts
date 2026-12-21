@@ -79,15 +79,18 @@ export interface DemoAccount {
   hint: string;
 }
 
-/** Projetos do Círculo de verdade (plano Spark, publicação aprovada pelo Ruan em 20/12). */
-export const REAL_PROJECTS: readonly string[] = ['circulo-habitos-stg', 'circulo-habitos-prod'];
+/**
+ * Projetos de verdade: os do Moodômetro (plano Spark), porque o login é um só (decisão do Ruan, 20/12).
+ * Os dados do Círculo ficam em `apps/circulo` (core/fs.ts). Os projetos circulo-habitos-* agora só hospedam o site.
+ */
+export const REAL_PROJECTS: readonly string[] = ['moodometro-staging', 'moodometro-alpha'];
 /** Campos aceitos num ambiente de verdade. Qualquer outro (contas demo, código fixo, emulador) derruba a trava. */
 const REAL_KEYS = ['mode', 'firebase', 'useEmulators', 'drawing', 'spotifyClientId', 'siteUrl', 'testLabel', 'moderationKey'];
 
 /**
  * Trava (Segurança, 20/12): só abre em projeto conhecido. O emulador só com o projeto dele; os projetos de verdade
  * só no modo firebase, sem emulador, com o authDomain do próprio projeto e sem nenhum campo de teste. Como a lista
- * é fechada, nada de outro projeto (Moodômetro incluído) passa.
+ * é fechada, nada de outro projeto passa.
  */
 export function checkProject(config: AppConfig): AppConfig {
   const project = config.firebase?.projectId ?? '';

@@ -24,7 +24,7 @@ export const routes: Routes = [
   {
     // Sem login de propósito: é o link público de exclusão de conta que a Play Store pede.
     path: 'excluir-conta',
-    title: 'Excluir conta · Círculo',
+    title: 'Apagar dados · Círculo',
     loadComponent: () => import('./pages/excluir-conta.page').then((m) => m.ExcluirContaPage),
   },
   {

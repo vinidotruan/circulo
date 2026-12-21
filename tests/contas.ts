@@ -1,5 +1,5 @@
 /** Contas com chave pros testes das regras que abrem o app de verdade. */
-import { doc, setDoc, Timestamp, type Firestore } from 'firebase/firestore';
+import { doc, setDoc, Timestamp, type Firestore } from '../src/app/core/fs';
 import { exportPublicKey, importPublicKey, newIdentity, openReport, Pair, ready, type Identity } from '../src/app/core/e2e/e2e';
 import type { Shelf, ShelfEntry } from '../src/app/core/photo-shelf';
 

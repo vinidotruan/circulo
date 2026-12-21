@@ -73,7 +73,7 @@ export class KeysService {
         this.use(uid, e2e.importRoot(uid, root));
         return;
       }
-      const { doc, getDocFromServer } = await import('firebase/firestore');
+      const { doc, getDocFromServer } = await import('../fs');
       const locked = await getDocFromServer(doc(await firestore(), 'lockedKeys', uid));
       if (this.uid === uid) this.state.set(locked.exists() ? 'locked' : 'new');
     } catch (e) {
@@ -96,7 +96,7 @@ export class KeysService {
    */
   async checkPublished(): Promise<void> {
     const uid = this.uid;
-    const [{ exportPublicKey }, { doc, getDocFromServer }, db] = await Promise.all([loadCrypto(), import('firebase/firestore'), firestore()]);
+    const [{ exportPublicKey }, { doc, getDocFromServer }, db] = await Promise.all([loadCrypto(), import('../fs'), firestore()]);
     const mine = this.identity();
     const published = await getDocFromServer(doc(db, 'publicKeys', uid));
     if (!mine || this.identity() !== mine) return;
@@ -119,7 +119,7 @@ export class KeysService {
     return {
       code,
       confirm: async () => {
-        const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore');
+        const { doc, runTransaction, serverTimestamp } = await import('../fs');
         const db = await firestore();
         const first = restartAs === undefined;
         // Antes da troca: se o app fechar no meio, a limpeza do que era da chave antiga ainda acontece.
@@ -157,7 +157,7 @@ export class KeysService {
     return {
       code,
       confirm: async () => {
-        const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore');
+        const { doc, runTransaction, serverTimestamp } = await import('../fs');
         const db = await firestore();
         // Transação: sem internet falha em segundos, em vez de ficar na fila e valer depois que a pessoa desistiu do código.
         await runTransaction(db, async (tx) => {
@@ -173,7 +173,7 @@ export class KeysService {
   async unlock(code: string): Promise<boolean> {
     const uid = this.uid;
     const e2e = await loadCrypto();
-    const { doc, getDocFromServer, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const { doc, getDocFromServer, setDoc, serverTimestamp } = await import('../fs');
     const db = await firestore();
     const [locked, published] = await Promise.all([getDocFromServer(doc(db, 'lockedKeys', uid)), getDocFromServer(doc(db, 'publicKeys', uid))]);
     let id: Identity;

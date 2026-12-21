@@ -4,6 +4,8 @@
  *
  * Personagens: alice e bob namoram; carol é amiga da alice; eve é estranha.
  */
+// Consulta de grupo: o app do Círculo não faz mais (core/fs.ts recusa); aqui ela testa a regra do Moodômetro sobre apps/circulo.
+import { collectionGroup } from 'firebase/firestore';
 import {
   assertFails,
   assertSucceeds,
@@ -23,14 +25,13 @@ import {
   updateDoc,
   writeBatch,
   collection,
-  collectionGroup,
   query,
   where,
   getDocs,
   addDoc,
   orderBy,
   limit,
-} from 'firebase/firestore';
+} from '../src/app/core/fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const pairId = (a: string, b: string) => (a < b ? `${a}_${b}` : `${b}_${a}`);
@@ -47,7 +48,7 @@ const jpeg = (chars: number) => 'data:image/jpeg;base64,' + 'A'.repeat(chars - 2
 
 let env: RulesTestEnvironment;
 const as = (uid: string): Firestore =>
-  env.authenticatedContext(uid, { email: `${uid}@usuarios.circulo.app` }).firestore() as unknown as Firestore;
+  env.authenticatedContext(uid, { email: `${uid}@usuarios.moodometro.app` }).firestore() as unknown as Firestore;
 const anon = (): Firestore => env.unauthenticatedContext().firestore() as unknown as Firestore;
 
 /** Estado base, gravado sem regras. */
@@ -911,7 +912,7 @@ describe('mural da amizade', () => {
     await assertFails(send({ postId: 'nao-existe', commit: COMMIT }));
   });
 
-  it('excluir a conta acha também os recados da amizade, na mesma busca de antes', async () => {
+  it('consulta de grupo (regra do Moodômetro) acha só os próprios recados, também os do Círculo', async () => {
     const mine = await assertSucceeds(getDocs(query(collectionGroup(as('carol'), 'mural'), where('author', '==', 'carol'))));
     if (mine.size !== 2) throw new Error(`esperava 2 recados, veio ${mine.size}`);
     for (const d of mine.docs) await assertSucceeds(deleteDoc(d.ref));
@@ -1083,7 +1084,7 @@ describe('denúncias', () => {
 
 // ------------------------------------------------------------------
 describe('excluir conta', () => {
-  it('acha e apaga os próprios recados de qualquer mural, até com a conexão já desfeita', async () => {
+  it('consulta de grupo (regra do Moodômetro): o dono acha e apaga os seus, outra pessoa não lista', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore() as unknown as Firestore;
       await setDoc(doc(db, 'connections', AB, 'mural', 'de-bob'), { author: 'bob', text: 'oi', createdAt: Timestamp.now() });

@@ -29,26 +29,34 @@
     <li>Se um hábito disser algo sobre a sua saúde, ele continua cifrado e só serve para te mostrar o seu progresso.</li>
   </ul>
 
+  <h2>Uma conta para o Círculo e o Moodômetro</h2>
+  <ul>
+    <li>A conta é a mesma nos dois apps: o mesmo nome de usuário e a mesma senha. Quem já tem conta no Moodômetro entra no Círculo com ela.</li>
+    <li>Os dois apps usam o mesmo projeto do Firebase. Os dados do Círculo ficam numa parte separada do banco, cifrados com uma chave só do Círculo, com um código de recuperação próprio.</li>
+    <li>A chave de um app não abre os dados do outro. O Moodômetro não lê seus hábitos, e o Círculo não lê o que você registra no Moodômetro.</li>
+  </ul>
+
   <h2>Sem e-mail, sem telefone</h2>
   <p>A conta é só nome de usuário e senha. O Círculo não tem anúncio nem rastreador.</p>
 
   <h2>Código de recuperação</h2>
-  <p>A chave que abre os seus dados fica trancada com um código que só você tem. Para entrar em outro aparelho, você precisa dele. Sem o código, ninguém consegue recuperar o que você registrou, nem a gente.</p>
+  <p>A chave que abre os seus dados do Círculo fica trancada com um código que só você tem, diferente do código do Moodômetro. Para entrar em outro aparelho, você precisa dele. Sem o código, ninguém consegue recuperar o que você registrou, nem a gente.</p>
 
   <h2>Quanto tempo os dados ficam</h2>
   <ul>
     <li>Os dias que a dupla vê são apagados pelo app, o seu ou o da sua dupla, umas 5 semanas depois. Se nenhum dos dois abrir mais o app, eles ficam, cifrados, até a conexão ou a conta ser apagada.</li>
-    <li>O resto fica até você apagar ou excluir a conta.</li>
+    <li>O resto fica até você apagar os seus dados do Círculo ou excluir a conta.</li>
   </ul>
 
-  <h2>Excluir a conta</h2>
-  <p>Em Perfil, toque em "Excluir conta". O app apaga o seu login e os seus dados, incluindo o que estava na dupla. Quem fazia dupla com você fica com o próprio hábito, agora sozinho.</p>
+  <h2>Apagar os dados ou excluir a conta</h2>
+  <p>Em Perfil, toque em "Apagar dados do Círculo". O app apaga os seus dados do Círculo, incluindo o que estava na dupla. Quem fazia dupla com você fica com o próprio hábito, agora sozinho.</p>
+  <p>O login continua, porque é o mesmo do Moodômetro. Para apagar o login (e com ele a conta nos dois apps), use "Excluir conta" no Moodômetro.</p>
 
   <h2>Seus direitos</h2>
-  <p>Você pode acessar, corrigir, apagar e levar os seus dados, e tirar o consentimento da dupla (LGPD, art. 18). No app, você corrige seu nome e sua foto, apaga hábitos e exclui a conta. Para receber uma cópia dos seus dados, peça pelo canal de contato.</p>
+  <p>Você pode acessar, corrigir, apagar e levar os seus dados, e tirar o consentimento da dupla (LGPD, art. 18). No app, você corrige seu nome e sua foto, apaga hábitos e apaga os seus dados do Círculo. Para receber uma cópia dos seus dados, peça pelo canal de contato.</p>
 
   <h2>Onde os dados ficam</h2>
-  <p>O banco fica no Firebase, um serviço do Google, na região de São Paulo (southamerica-east1). O login (nome de usuário e senha) passa pelo Firebase Authentication, também do Google, que pode tratar esses dados fora do Brasil (LGPD, art. 33). Em qualquer lugar, o que está na lista "cifrado" continua ilegível.</p>
+  <p>O banco fica no Firebase, um serviço do Google, na região de São Paulo (southamerica-east1), no mesmo projeto do Moodômetro. O login (nome de usuário e senha) passa pelo Firebase Authentication, também do Google, que pode tratar esses dados fora do Brasil (LGPD, art. 33). Em qualquer lugar, o que está na lista "cifrado" continua ilegível.</p>
 
   <h2>Idade mínima</h2>
   <p>O Círculo é para quem tem 18 anos ou mais. Ao criar a conta, você confirma isso com "Tenho 18 anos ou mais". O app não pede a sua data de nascimento.</p>

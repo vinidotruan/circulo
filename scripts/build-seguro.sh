@@ -3,26 +3,30 @@
 # Uso: scripts/build-seguro.sh [emulador|staging|prod] [destino]   (sem modo: emulador)
 # Emulador: falha se o pacote não for do demo-circulo com emulador ligado.
 # Staging/prod: falha se o projeto não for o certo, se sobrar emulador, contas demo, código fixo, localhost nosso
-# ou qualquer coisa do Moodômetro. Tira os emuladores da CSP do index.html e refaz o hash dele no ngsw.json.
+# ou algo do Moodômetro além do projeto (conta única: moodometro-staging/alpha) e do domínio do login. Tira os emuladores da CSP do index.html e refaz o hash dele no ngsw.json.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MODO=emulador
 if [[ $# -ge 1 && ( $1 == emulador || $1 == staging || $1 == prod ) ]]; then MODO=$1; shift; fi
 case $MODO in
   emulador) CONF=production; PROJ=demo-circulo ;;
-  staging) CONF=production,staging; PROJ=circulo-habitos-stg ;;
-  prod) CONF=production,prod; PROJ=circulo-habitos-prod ;;
+  staging) CONF=production,staging; PROJ=moodometro-staging ;;
+  prod) CONF=production,prod; PROJ=moodometro-alpha ;;
 esac
 TMP=$(mktemp -d /tmp/circulo-build-XXXX)
 npx ng build --configuration "$CONF" --output-path "$TMP" >"$TMP.log" 2>&1 || { tail -20 "$TMP.log"; echo "FALHOU: build"; exit 1; }
 B="$TMP/browser"
 falha() { echo "FALHOU: $1"; exit 1; }
-grep -rlqi 'moodometro' "$B" && { grep -rli 'moodometro' "$B"; falha "o pacote tem algo do Moodômetro"; }
+# Do Moodômetro só pode o nome dos 2 projetos (login e banco são os de lá; a lista da trava tem os dois) e o domínio
+# do usuário do login. Qual projeto o pacote usa de fato, quem confere é o projectId/authDomain logo abaixo.
+MM=$(grep -rhoiE -- '[a-z0-9._-]*moodometro[a-z0-9._-]*' "$B" | sort -u | grep -vxE "(moodometro-(staging|alpha)(\.firebaseapp\.com|\.firebasestorage\.app|\.appspot\.com)?|usuarios\.moodometro\.app)" || true)
+[[ $MODO == emulador ]] && MM=$(grep -rhoiE -- '[a-z0-9._-]*moodometro[a-z0-9._-]*' "$B" | sort -u | grep -vx 'usuarios.moodometro.app' || true)
+[[ -n $MM ]] && { echo "$MM"; falha "o pacote tem algo do Moodômetro além dos projetos e do login"; }
 grep -Eq "projectId:.$PROJ" "$B"/*.js || falha "o pacote não aponta para o projeto $PROJ"
 
 if [[ $MODO == emulador ]]; then
   grep -q 'useEmulators:!0' "$B"/*.js || falha "useEmulators não está ligado"
-  NOTA="demo-circulo sim, Moodômetro não, useEmulators ligado"
+  NOTA="demo-circulo sim, do Moodômetro só o domínio do login, useEmulators ligado"
 else
   # Emuladores fora da CSP (o resto da política fica igual) e hash novo do index.html no ngsw.json.
   sed -i '' -e 's# http://localhost:9199 http://localhost:8181##' "$B/index.html"
@@ -45,9 +49,9 @@ else
   grep -q localhost "$B/index.html" && falha "sobrou localhost na CSP do index.html"
   # "demo-": só o "demo-project" interno do SDK do Firebase Auth pode aparecer.
   grep -rhoE -- 'demo-[a-zA-Z$]+' "$B" | grep -vx 'demo-project' | grep -q . && { grep -rhoE -- 'demo-[a-zA-Z$]+' "$B" | sort -u; falha "sobrou 'demo-' no pacote"; }
-  [[ $MODO == prod ]] && grep -rEq 'projectId:.circulo-habitos-stg' "$B" && falha "produção com o projeto de staging"
-  [[ $MODO == staging ]] && grep -rEq 'projectId:.circulo-habitos-prod' "$B" && falha "staging com o projeto de produção"
-  NOTA="$PROJ sim, Moodômetro não, emulador desligado, sem contas demo nem código fixo, CSP só com endereços do Google"
+  [[ $MODO == prod ]] && grep -rEq '(projectId|authDomain):.(moodometro-staging|circulo-habitos-stg)' "$B" && falha "produção com o projeto de staging"
+  [[ $MODO == staging ]] && grep -rEq '(projectId|authDomain):.(moodometro-alpha|circulo-habitos-prod)' "$B" && falha "staging com o projeto de produção"
+  NOTA="$PROJ sim (só o projeto e o domínio do login do Moodômetro), emulador desligado, sem contas demo nem código fixo, CSP só com endereços do Google"
 fi
 
 if [[ $# -ge 1 ]]; then rm -rf "$1" && cp -R "$B" "$1"; B=$1; fi

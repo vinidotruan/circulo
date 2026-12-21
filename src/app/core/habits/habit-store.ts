@@ -3,6 +3,7 @@
  * Demo (sem Firebase): no aparelho, sem dupla.
  */
 import { expireAtMs } from '../backend/firestore-backend';
+import { rel } from '../caminho';
 import { storage } from '../storage';
 import { DuoEntry, Habit, HabitDays, HabitsAccess, HabitWeek, myDuoPaths } from './habit-types';
 
@@ -56,7 +57,7 @@ export class FirestoreHabitStore implements HabitStore {
     const { collection, getDocs } = this.a.sdk;
     const snap = await getDocs(collection(this.a.db, 'users', this.a.uid, 'habits'));
     return snap.docs
-      .map((d) => this.a.openMine<Habit>('habit', d.ref.path, d.data()['sealed']))
+      .map((d) => this.a.openMine<Habit>('habit', rel(d.ref.path), d.data()['sealed']))
       .filter((h): h is Habit => !!h);
   }
 

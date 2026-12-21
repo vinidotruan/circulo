@@ -1,7 +1,7 @@
 /** Regras do sininho do widget (firestore.rules): `bells/{endereço}` e `connections/{a_b}/bell/{uid}`. */
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, Firestore, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, Firestore, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from '../src/app/core/fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 const AB = 'alice_bob';

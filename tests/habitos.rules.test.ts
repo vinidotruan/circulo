@@ -4,7 +4,7 @@
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, Firestore, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, Firestore, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from '../src/app/core/fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 const AB = 'alice_bob';
@@ -18,7 +18,7 @@ const weekDoc = (expire = 35) => ({ ...habit(), expireAt: days(expire) });
 
 let env: RulesTestEnvironment;
 const as = (uid: string): Firestore =>
-  env.authenticatedContext(uid, { email: `${uid}@usuarios.circulo.app` }).firestore() as unknown as Firestore;
+  env.authenticatedContext(uid, { email: `${uid}@usuarios.moodometro.app` }).firestore() as unknown as Firestore;
 const admin = (fn: (db: Firestore) => Promise<unknown>) =>
   env.withSecurityRulesDisabled(async (ctx) => void (await fn(ctx.firestore() as unknown as Firestore)));
 
