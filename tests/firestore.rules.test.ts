@@ -626,22 +626,14 @@ describe('mural (recados do casal)', () => {
     });
   });
 
-  it('os dois do namoro confirmado leem e postam', async () => {
+  it('fechado no Círculo (conta única): ninguém posta nem reage; o casal lê e o autor apaga', async () => {
     await assertSucceeds(latest(as('alice')));
     await assertSucceeds(getDoc(ref(as('bob'), 'de-alice')));
-    await assertSucceeds(addDoc(col(as('alice')), note('alice')));
-    await assertSucceeds(addDoc(col(as('bob')), note('bob')));
-  });
-
-  it('recado que já estava aberto: o autor só pode cifrar, sem deixar nada ao lado', async () => {
-    const old = ref(as('alice'), 'aberto-alice');
-    const closed = { sealed: S, commit: COMMIT };
-    const clear = { text: deleteField(), photo: deleteField(), emoji: deleteField() };
-    for (const change of [{ text: 'mudei' }, { photo: deleteField() }, { drawing: '1;01,500,330' }, closed, { ...closed, ...clear, text: 'resto' }, { ...closed, ...clear, drawing: '1;01,500,330' }]) {
-      await assertFails(updateDoc(old, change));
-    }
-    await assertFails(updateDoc(ref(as('bob'), 'aberto-alice'), { ...closed, ...clear }));
-    await assertSucceeds(updateDoc(old, { ...closed, ...clear }));
+    await assertFails(addDoc(col(as('alice')), note('alice')));
+    await assertFails(setDoc(ref(as('bob'), 'novo'), note('bob')));
+    await assertFails(updateDoc(ref(as('alice'), 'de-bob'), { reaction: S }));
+    await assertFails(updateDoc(ref(as('alice'), 'aberto-alice'), { sealed: S, commit: COMMIT, text: deleteField(), photo: deleteField(), emoji: deleteField() }));
+    await assertSucceeds(deleteDoc(ref(as('alice'), 'de-alice')));
   });
 
   it('terceiro não lê nem escreve', async () => {
@@ -687,17 +679,6 @@ describe('mural (recados do casal)', () => {
     await assertFails(addDoc(col(as('alice')), { ...note('alice'), createdAt: Timestamp.fromMillis(0) }));
   });
 
-  it('só quem recebeu o recado reage, troca e tira a reação', async () => {
-    await assertSucceeds(updateDoc(ref(as('alice'), 'de-bob'), { reaction: S }));
-    await assertSucceeds(updateDoc(ref(as('alice'), 'de-bob'), { reaction: `${S}B` }));
-    await assertSucceeds(updateDoc(ref(as('alice'), 'de-bob'), { reaction: deleteField() }));
-    // não reage ao próprio recado, nem quem está de fora
-    await assertFails(updateDoc(ref(as('alice'), 'de-alice'), { reaction: S }));
-    await assertFails(updateDoc(ref(as('eve'), 'de-bob'), { reaction: S }));
-    await assertFails(updateDoc(ref(as('carol'), 'de-bob'), { reaction: S }));
-    await assertFails(updateDoc(ref(anon(), 'de-bob'), { reaction: S }));
-  });
-
   it('a reação não serve pra mexer em outro campo nem aceita valor longo ou aberto', async () => {
     await assertFails(updateDoc(ref(as('alice'), 'de-bob'), { reaction: S, text: 'mudei' }));
     await assertFails(updateDoc(ref(as('alice'), 'de-bob'), { reaction: S, author: 'alice' }));
@@ -726,50 +707,11 @@ describe('mural (recados do casal)', () => {
     await assertSucceeds(deleteDoc(ref(as('bob'), 'de-bob')));
   });
 
-  it('cifrado com mais de 30 dias: o par também apaga, só com o mural aberto, e ninguém de fora', async () => {
-    const closed = { sealed: `v1.AAAAAAAA.${'A'.repeat(200)}`, commit: 'A'.repeat(43) };
-    const ago = (days: number) => Timestamp.fromMillis(Date.now() - days * 86_400_000);
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      const db = ctx.firestore() as unknown as Firestore;
-      for (const id of ['velho', 'velho2']) await setDoc(ref(db, id), { author: 'bob', ...closed, createdAt: ago(31) });
-      await setDoc(ref(db, 'quase'), { author: 'bob', ...closed, createdAt: ago(29.9) });
-      await setDoc(ref(db, 'aberto'), { author: 'bob', text: 'oi', createdAt: ago(31) });
-      await setDoc(ref(db, 'desenho'), { author: 'bob', text: '', drawing: '1;01,500,330', createdAt: ago(31) });
-      await setDoc(ref(db, 'desenhoNovo'), { author: 'bob', text: '', drawing: '1;01,500,330', createdAt: ago(29) });
-    });
-    for (const who of ['eve', 'carol']) await assertFails(deleteDoc(ref(as(who), 'velho')));
-    await assertFails(deleteDoc(ref(anon(), 'velho')));
-    await assertFails(deleteDoc(ref(as('alice'), 'quase')));
-    await assertFails(deleteDoc(ref(as('alice'), 'aberto')));
-    await assertFails(deleteDoc(ref(as('alice'), 'desenhoNovo')));
-    await assertSucceeds(deleteDoc(ref(as('alice'), 'desenho')));
-    // E quem desenhou cifra o próprio, sem deixar a cópia aberta.
-    await assertFails(updateDoc(ref(as('bob'), 'desenhoNovo'), closed));
-    await assertSucceeds(updateDoc(ref(as('bob'), 'desenhoNovo'), { ...closed, text: deleteField(), drawing: deleteField() }));
-    await assertSucceeds(deleteDoc(ref(as('alice'), 'velho')));
-    await closeAB();
-    await assertFails(deleteDoc(ref(as('alice'), 'velho2')));
-    await assertSucceeds(deleteDoc(ref(as('bob'), 'velho2')));
-  });
-
   it('com o mural fechado ninguém lista os recados do outro', async () => {
     await closeAB();
     await assertFails(getDocs(query(col(as('alice')), where('author', '==', 'bob'))));
   });
 
-  it('desenho novo leva a data em que o Google apaga sozinho: 30 dias, com folga, e ninguém muda depois', async () => {
-    const at = (days: number) => Timestamp.fromMillis(Date.now() + days * 86_400_000);
-    for (const bad of [at(28.5), at(38), at(-1), 'amanhã', 0]) await assertFails(addDoc(col(as('alice')), { ...note('alice'), expireAt: bad }));
-    for (const ok of [at(29.5), at(30.5), at(36.5)]) await assertSucceeds(addDoc(col(as('alice')), { ...note('alice'), expireAt: ok }));
-    const r = doc(col(as('alice')));
-    await assertSucceeds(setDoc(r, { ...note('alice'), expireAt: at(30.5) }));
-    // Cifrar de novo não mexe no prazo, nem tira; reagir também não.
-    await assertFails(updateDoc(r, { sealed: S, commit: COMMIT, expireAt: at(36) }));
-    await assertFails(updateDoc(r, { sealed: S, commit: COMMIT, expireAt: deleteField() }));
-    await assertSucceeds(updateDoc(r, { sealed: S, commit: COMMIT }));
-    await assertFails(updateDoc(ref(as('bob'), r.id), { reaction: S, expireAt: at(31) }));
-    await assertSucceeds(updateDoc(ref(as('bob'), r.id), { reaction: S }));
-  });
 });
 
 describe('foto a caminho (passing)', () => {
@@ -810,14 +752,12 @@ describe('mural da amizade', () => {
     });
   });
 
-  it('amizade confirmada pelos dois: cada um lê, posta cifrado, reage cifrado e apaga o seu', async () => {
+  it('fechado no Círculo (conta única): ninguém posta nem reage; a amizade lê e o autor apaga', async () => {
     await assertSucceeds(latest(col(as('alice'))));
     await assertSucceeds(lastWeek(as('carol')));
-    await assertSucceeds(addDoc(col(as('alice')), note('alice')));
-    await assertSucceeds(updateDoc(ref(as('alice'), 'de-carol'), { reaction: S }));
-    await assertFails(updateDoc(ref(as('alice'), 'de-carol'), { reaction: '💜' }));
-    await assertFails(updateDoc(ref(as('alice'), 'de-alice'), { reaction: S }));
-    await assertFails(updateDoc(ref(as('carol'), 'de-alice'), { sealed: `${S}B` }));
+    await assertFails(addDoc(col(as('alice')), note('alice')));
+    await assertFails(updateDoc(ref(as('alice'), 'de-carol'), { reaction: S }));
+    await assertFails(updateDoc(ref(as('carol'), 'aberto-carol'), { sealed: S, commit: COMMIT, text: deleteField() }));
     await assertFails(deleteDoc(ref(as('alice'), 'de-carol')));
     await assertSucceeds(deleteDoc(ref(as('alice'), 'de-alice')));
   });
@@ -831,12 +771,6 @@ describe('mural da amizade', () => {
     await assertFails(addDoc(col(as('alice')), note('alice', { createdAt: old(1) })));
     await assertFails(setDoc(doc(as('alice'), 'connections', AC, 'friendship', 'outro'), { x: 1 }));
     await assertFails(addDoc(collection(as('alice'), 'connections', AC, 'friendship', 'outro', 'mural'), note('alice')));
-  });
-
-  it('recado aberto do alpha5: o autor só pode cifrar, sem deixar nada ao lado; a outra pessoa não mexe', async () => {
-    await assertFails(updateDoc(ref(as('carol'), 'aberto-carol'), { sealed: S, commit: COMMIT }));
-    await assertFails(updateDoc(ref(as('alice'), 'aberto-carol'), { sealed: S, commit: COMMIT, text: deleteField() }));
-    await assertSucceeds(updateDoc(ref(as('carol'), 'aberto-carol'), { sealed: S, commit: COMMIT, text: deleteField() }));
   });
 
   it('estranho, sem login e o namorado de um deles ficam de fora', async () => {
@@ -860,30 +794,6 @@ describe('mural da amizade', () => {
     // Apagar o que é seu continua valendo.
     await assertSucceeds(getDocs(query(col(as('carol')), where('author', '==', 'carol'))));
     await assertSucceeds(deleteDoc(ref(as('carol'), 'de-carol')));
-  });
-
-  it('namoro rebaixado pra amizade: os recados do namoro ficam fechados, e só o namoro confirmado de novo os traz de volta', async () => {
-    await propose('bob', AB, 'amizade');
-    await confirm('alice', AB);
-    await assertSucceeds(latest(col(as('alice'), AB)));
-    await assertFails(latest(couple(as('alice'), AB)));
-    await assertFails(getDoc(doc(as('alice'), 'connections', AB, 'mural', 'de-bob')));
-    await assertFails(addDoc(couple(as('alice'), AB), note('alice')));
-    await assertSucceeds(addDoc(col(as('alice'), AB), note('alice')));
-    await propose('alice', AB, 'namoro');
-    await assertFails(latest(couple(as('alice'), AB)));
-    await confirm('bob', AB);
-    await assertSucceeds(latest(couple(as('alice'), AB)));
-  });
-
-  it('amizade que vira namoro: o que já estava continua à vista, e recado novo vai pro mural do casal', async () => {
-    await propose('alice', AC, 'namoro');
-    await assertFails(latest(col(as('carol'))));
-    await confirm('carol', AC);
-    await assertSucceeds(latest(col(as('carol'))));
-    await assertSucceeds(updateDoc(ref(as('carol'), 'de-alice'), { reaction: S }));
-    await assertFails(addDoc(col(as('carol')), note('carol')));
-    await assertSucceeds(addDoc(couple(as('carol'), AC), note('carol')));
   });
 
   it('cifrado ou desenho com mais de 30 dias: qualquer um dos dois apaga, nos dois murais; novo ou texto aberto, só o autor', async () => {
@@ -1140,11 +1050,4 @@ describe('app antigo: nada do que ele grava entra', () => {
     }
   });
 
-  it('reação aberta também não', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore() as unknown as Firestore, `${conn}/mural/velho`), { author: 'bob', text: 'oi', createdAt: Timestamp.now() });
-    });
-    await assertFails(updateDoc(doc(as('alice'), `${conn}/mural/velho`), { reaction: '💜' }));
-    await assertSucceeds(updateDoc(doc(as('alice'), `${conn}/mural/velho`), { reaction: S }));
-  });
 });

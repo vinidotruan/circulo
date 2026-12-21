@@ -464,31 +464,11 @@
           allow delete: if c_signedIn() && (c_weekDocOf(d, c_me()) || c_closingConnection(id) || c_expiredWeekDoc());
         }
 
-        // Murais. Recado não se edita: posta ou apaga. A única mudança permitida é a reação, e só
-        // quem recebeu o recado põe ou tira. O autor pode cifrar de novo o que é dele.
+        // Murais: fechados para escrita no Círculo (conta única). Sobram ler e apagar.
         function c_connection() { return get(c_connPath(id)).data; }
         // O mural do casal pede namoro confirmado; o da amizade, qualquer relação confirmada pelos dois.
         function c_coupleWall() { return c_isMember(c_connection()) && c_intimateOpen(c_connection()); }
         function c_friendWall() { return c_isMember(c_connection()) && c_bothConfirmed(c_connection()); }
-        function c_validNote() {
-          return c_withExpiry(['author', 'sealed', 'commit', 'createdAt'], 30)
-            && c_incoming().author == c_me()
-            && c_sealed(c_incoming().sealed, 50000) && c_hash(c_incoming().commit)
-            && c_incoming().createdAt == request.time;
-        }
-        // Reação: só a outra pessoa e só o campo reaction.
-        function c_validReaction() {
-          return resource.data.author != c_me()
-            && c_incoming().diff(resource.data).affectedKeys().hasOnly(['reaction'])
-            && (!('reaction' in c_incoming()) || c_sealed(c_incoming().reaction, 300));
-        }
-        // Cifrar um recado meu (do formato antigo, ou porque a chave da outra pessoa mudou). Autor e hora não mudam.
-        function c_resealNote() {
-          return resource.data.author == c_me()
-            && c_onlyKeys(['author', 'sealed', 'commit', 'createdAt', 'reaction', 'expireAt'])
-            && c_incoming().diff(resource.data).affectedKeys().hasOnly(['text', 'photo', 'emoji', 'drawing', 'sealed', 'commit'])
-            && c_sealed(c_incoming().sealed, 50000) && c_hash(c_incoming().commit);
-        }
         // Desenho do formato antigo, ou recado cifrado, com mais de 30 dias: qualquer um dos dois tira. É como o desenho
         // vencido sai mesmo se o autor não abrir mais o app. O banco não sabe qual recado é desenho, então quem escolhe é o app.
         function c_expiredNote(open) {
@@ -501,18 +481,17 @@
         // pode apagar, mesmo depois que o mural fecha. Quem fecha a parte íntima, ou desfaz a conexão, limpa o mural inteiro.
         match /recados/{postId} {
           allow read: if c_signedIn() && (resource.data.author == c_me() || c_coupleWall());
-          allow create: if c_signedIn() && c_coupleWall() && c_validNote();
-          allow update: if c_signedIn() && ((c_coupleWall() && c_validReaction()) || c_resealNote());
+          // Fechado no Círculo (sem tela de mural): nenhum recado novo, então as versões antigas do Moodômetro, que
+          // buscam `mural` por grupo e apagam, nunca têm o que achar aqui. Ler e apagar o que houver continua.
+          allow create, update: if false;
           allow delete: if c_signedIn() && (resource.data.author == c_me() || c_closingIntimate(id) || c_expiredNote(c_coupleWall()));
         }
 
         // Mural da amizade, numa coleção à parte: o que foi escrito no namoro nunca aparece aqui.
         // Só recebe recado enquanto a relação é amizade. Se virar namoro, o que já estava continua à vista.
-        // A coleção também se chama `mural` pra excluir a conta achar estes recados na mesma busca.
         match /friendship/wall/recados/{postId} {
           allow read: if c_signedIn() && (resource.data.author == c_me() || c_friendWall());
-          allow create: if c_signedIn() && c_friendWall() && c_connection().relation == 'amizade' && c_validNote();
-          allow update: if c_signedIn() && ((c_friendWall() && c_validReaction()) || c_resealNote());
+          allow create, update: if false; // fechado, como o do casal
           allow delete: if c_signedIn() && (resource.data.author == c_me() || c_expiredNote(c_friendWall()));
         }
 
