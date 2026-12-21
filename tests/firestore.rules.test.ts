@@ -4,7 +4,7 @@
  *
  * Personagens: alice e bob namoram; carol é amiga da alice; eve é estranha.
  */
-// Consulta de grupo: o app do Círculo não faz mais (core/fs.ts recusa); aqui ela testa a regra do Moodômetro sobre apps/circulo.
+// Consulta de grupo: o app do Círculo não faz mais (core/fs.ts recusa); aqui ela prova que a do Moodômetro não acha o Círculo.
 import { collectionGroup } from 'firebase/firestore';
 import {
   assertFails,
@@ -912,10 +912,12 @@ describe('mural da amizade', () => {
     await assertFails(send({ postId: 'nao-existe', commit: COMMIT }));
   });
 
-  it('consulta de grupo (regra do Moodômetro) acha só os próprios recados, também os do Círculo', async () => {
-    const mine = await assertSucceeds(getDocs(query(collectionGroup(as('carol'), 'mural'), where('author', '==', 'carol'))));
-    if (mine.size !== 2) throw new Error(`esperava 2 recados, veio ${mine.size}`);
-    for (const d of mine.docs) await assertSucceeds(deleteDoc(d.ref));
+  it('consulta de grupo do Moodômetro (mural/passing/asks) não acha nada do Círculo; por recados é negada', async () => {
+    for (const name of ['mural', 'passing', 'asks']) {
+      const found = await assertSucceeds(getDocs(query(collectionGroup(as('carol'), name), where('author', '==', 'carol'))));
+      if (found.size !== 0) throw new Error(`${name}: esperava 0, veio ${found.size}`);
+    }
+    await assertFails(getDocs(query(collectionGroup(as('carol'), 'recados'), where('author', '==', 'carol'))));
   });
 });
 
@@ -1084,15 +1086,14 @@ describe('denúncias', () => {
 
 // ------------------------------------------------------------------
 describe('excluir conta', () => {
-  it('consulta de grupo (regra do Moodômetro): o dono acha e apaga os seus, outra pessoa não lista', async () => {
+  it('recado órfão do Círculo fica fora da consulta de grupo do Moodômetro', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore() as unknown as Firestore;
       await setDoc(doc(db, 'connections', AB, 'mural', 'de-bob'), { author: 'bob', text: 'oi', createdAt: Timestamp.now() });
       await deleteDoc(doc(db, 'connections', AB));
     });
     const mine = await assertSucceeds(getDocs(query(collectionGroup(as('bob'), 'mural'), where('author', '==', 'bob'))));
-    if (mine.size !== 1) throw new Error(`esperava 1 recado, veio ${mine.size}`);
-    await assertSucceeds(deleteDoc(mine.docs[0].ref));
+    if (mine.size !== 0) throw new Error(`esperava 0 recados, veio ${mine.size}`);
     await assertFails(getDocs(query(collectionGroup(as('eve'), 'mural'), where('author', '==', 'bob'))));
     await assertFails(getDocs(collectionGroup(as('eve'), 'mural')));
   });
